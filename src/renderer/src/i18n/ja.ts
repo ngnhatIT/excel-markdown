@@ -31,6 +31,7 @@ export const ja: Dict = {
   'header.pick.compare': '比較するファイルを選択',
   'header.theme.toLight': 'ライトテーマに切り替え',
   'header.theme.toDark': 'ダークテーマに切り替え',
+  'header.projects': 'プロジェクト切替（最近のドキュメントフォルダ）',
   'appearance.title': '外観',
   'appearance.scale': '表示サイズ',
   'appearance.accent': 'アクセントカラー',

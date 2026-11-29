@@ -31,6 +31,7 @@ export const vi = {
   'header.pick.compare': 'Chọn file so sánh',
   'header.theme.toLight': 'Chuyển sang nền sáng',
   'header.theme.toDark': 'Chuyển sang nền tối',
+  'header.projects': 'Chuyển dự án (thư mục tài liệu gần đây)',
   'appearance.title': 'Giao diện',
   'appearance.scale': 'Cỡ giao diện',
   'appearance.accent': 'Màu nhấn',

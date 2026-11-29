@@ -31,6 +31,7 @@ export const en: Dict = {
   'header.pick.compare': 'Choose files to compare',
   'header.theme.toLight': 'Switch to light theme',
   'header.theme.toDark': 'Switch to dark theme',
+  'header.projects': 'Switch project (recent document folders)',
   'appearance.title': 'Appearance',
   'appearance.scale': 'Interface size',
   'appearance.accent': 'Accent color',

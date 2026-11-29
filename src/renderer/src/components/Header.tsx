@@ -17,6 +17,10 @@ interface Props {
   scale: number
   onAccent: (a: Accent) => void
   onScale: (s: number) => void
+  /** Thư mục tài liệu đã mở gần đây (dự án), mới nhất trước */
+  projects: string[]
+  currentProject: string | null
+  onOpenProject: (dir: string) => void
 }
 
 const MODES: AppMode[] = ['excel2md', 'mdview', 'compare']
@@ -67,12 +71,28 @@ export function ModeRail({ mode, onModeChange, theme, onToggleTheme, accent, sca
 }
 
 /** Thanh trên của vùng làm việc: tên chế độ đang dùng, ngôn ngữ, thao tác chính. */
-export function Header({ onPickFiles, mode, onLangChange }: Pick<Props, 'onPickFiles' | 'mode' | 'onLangChange'>): React.ReactElement {
+export function Header({ onPickFiles, mode, onLangChange, projects, currentProject, onOpenProject }: Pick<Props, 'onPickFiles' | 'mode' | 'onLangChange' | 'projects' | 'currentProject' | 'onOpenProject'>): React.ReactElement {
   const t = useT()
   const lang = useLang()
   return (
     <header className="x2m-header flex h-12 shrink-0 items-center gap-4 border-b border-line bg-[var(--glass)] pl-5 pr-3">
       <h1 className="x2m-title m-0 text-[15px] font-semibold tracking-[-0.01em] text-ink">{t(`header.mode.${mode}`)}</h1>
+      {mode === 'mdview' && projects.length > 1 && (
+        <select
+          className="max-w-[260px] cursor-pointer truncate rounded-md border border-line bg-soft px-2 py-1 text-xs text-dim hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
+          value={currentProject ?? ''}
+          onChange={(e) => e.target.value && onOpenProject(e.target.value)}
+          title={t('header.projects')}
+          aria-label={t('header.projects')}
+        >
+          {currentProject === null && <option value="" />}
+          {projects.map((d) => (
+            <option key={d} value={d}>
+              {d.split(/[\\/]/).filter(Boolean).slice(-2).join('/')}
+            </option>
+          ))}
+        </select>
+      )}
       <div className="x2m-header-actions ml-auto flex items-center gap-2">
         <div className="x2m-lang flex items-center gap-0.5 rounded-md border border-line bg-soft p-0.5" role="group" aria-label={t('lang.label')}>
           {LANGS.map((l) => (

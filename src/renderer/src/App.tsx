@@ -89,6 +89,7 @@ export default function App(): React.ReactElement {
   const effectiveOptions = useMemo(() => (projectCfg ? { ...options, ...projectCfg.config.convert } : options), [options, projectCfg])
   const [recentDirs, setRecentDirs] = useState<string[]>([])
   const [theme, setTheme] = useState<'dark' | 'light'>(systemTheme)
+  const [projects, setProjects] = useState<string[]>([])
   const [accent, setAccent] = useState<Accent>('indigo')
   const [uiScale, setUiScale] = useState(1)
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
@@ -160,6 +161,7 @@ export default function App(): React.ReactElement {
         if (!alive) return
         setLang(isLang(lg) ? lg : detectLang())
         if (th === 'dark' || th === 'light') setTheme(th)
+        window.api.storeGet<string[]>('projectDirs').then((r) => { if (Array.isArray(r)) setProjects(r.filter((x) => typeof x === 'string').slice(0, 8)) }).catch(() => undefined)
         window.api.storeGet<string>('accent').then((v) => { if (isAccent(v)) setAccent(v) }).catch(() => undefined)
         window.api.storeGet<number>('uiScale').then((v) => setUiScale(normScale(v))).catch(() => undefined)
         if (d) setOutDir(d)
@@ -245,6 +247,18 @@ export default function App(): React.ReactElement {
       return !c
     })
   }, [persist])
+
+  // Thư mục tài liệu đang mở thành "dự án gần đây" (tối đa 8) để đổi nhanh giữa nhiều dự án
+  const viewerRoot = viewer.root
+  useEffect(() => {
+    if (!viewerRoot) return
+    setProjects((prev) => {
+      if (prev[0] === viewerRoot) return prev
+      const next = [viewerRoot, ...prev.filter((x) => x !== viewerRoot)].slice(0, 8)
+      persist('projectDirs', next)
+      return next
+    })
+  }, [viewerRoot, persist])
 
   const startResize = useCallback(
     (side: 'left' | 'right', e: React.MouseEvent<HTMLDivElement>) => {
@@ -710,7 +724,6 @@ export default function App(): React.ReactElement {
   )
 
   /** Thanh trên preview: đường dẫn tương đối trong thư mục đang mở, file lẻ thì tên file. */
-  const viewerRoot = viewer.root
   useEffect(() => {
     let live = true
     const set = (c: FoundProjectConfig | null): void => {
@@ -826,6 +839,9 @@ export default function App(): React.ReactElement {
       />
       <div className="x2m-core flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--glass)]">
       <Header
+        projects={projects}
+        currentProject={viewerRoot}
+        onOpenProject={(d) => void viewerOpenFolder(d)}
         onPickFiles={isCompare ? pickCompareFile : isView ? pickViewerFolder : pickFiles}
         mode={appMode}
         onLangChange={changeLang}
