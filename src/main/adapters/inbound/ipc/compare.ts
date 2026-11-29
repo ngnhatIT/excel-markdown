@@ -2,7 +2,7 @@
  * Excel đọc trong worker riêng (khởi động lười): so sánh file lớn không chặn preview / convert. */
 import { ipcMain } from 'electron'
 import { errorCode } from '../../../domain/errors'
-import { isExcelPath, isMarkdownPath } from '../../../domain/guards'
+import { isDocxPath, isExcelPath, isMarkdownPath } from '../../../domain/guards'
 import { ConverterWorker } from '../../outbound/converterWorker'
 import { readMarkdownFile } from '../../outbound/mdFolder'
 import { logError } from '../../outbound/store'
@@ -19,6 +19,7 @@ export function registerCompareIpc(workerEntry: string): void {
       if (isExcelPath(path)) {
         return { ok: true, data: await worker.request<string>({ type: 'workbookMarkdown', path: path as string }) }
       }
+      if (isDocxPath(path)) return { ok: true, data: await worker.request<string>({ type: 'docxMarkdown', path: path as string }) }
       if (isMarkdownPath(path)) return { ok: true, data: await readMarkdownFile(path as string) }
       return { ok: false, error: NOT_SUPPORTED }
     } catch (err) {

@@ -1,6 +1,8 @@
 /* Mã lỗi do main trả về (\`E_…\`), dịch ở renderer theo ngôn ngữ giao diện. */
 export const errorsVi = {
-  'err.E_COMPARE_UNSUPPORTED': 'Chỉ so sánh được file Excel (.xlsx/.xlsm/.xls) hoặc Markdown (.md).',
+  'err.E_COMPARE_UNSUPPORTED': 'Chỉ so sánh được file Excel (.xlsx/.xlsm/.xls), Word (.docx) hoặc Markdown (.md).',
+  'err.E_DOCX_INVALID': 'Không đọc được file Word (không phải .docx hợp lệ).',
+  'err.E_DOCX_TOO_LARGE': 'File Word quá lớn để đọc.',
   'err.E_SEARCH_NOT_OPENED': 'Chưa mở thư mục này.',
   'err.E_SEARCH_BAD_QUERY': 'Từ khóa không hợp lệ (1–200 ký tự).',
   'err.E_SPECMAP_TOO_BIG': 'Thư mục quá lớn để lập Bản đồ thiết kế. Hãy mở thư mục con nhỏ hơn.',
@@ -33,7 +35,9 @@ export const errorsVi = {
 type ErrDict = Record<keyof typeof errorsVi, string>
 
 export const errorsEn: ErrDict = {
-  'err.E_COMPARE_UNSUPPORTED': 'Only Excel (.xlsx/.xlsm/.xls) or Markdown (.md) files can be compared.',
+  'err.E_COMPARE_UNSUPPORTED': 'Only Excel (.xlsx/.xlsm/.xls), Word (.docx) or Markdown (.md) files can be compared.',
+  'err.E_DOCX_INVALID': 'Cannot read the Word file (not a valid .docx).',
+  'err.E_DOCX_TOO_LARGE': 'The Word file is too large to read.',
   'err.E_SEARCH_NOT_OPENED': 'This folder is not open.',
   'err.E_SEARCH_BAD_QUERY': 'Invalid search text (1–200 characters).',
   'err.E_SPECMAP_TOO_BIG': 'This folder is too large for the spec map. Open a smaller subfolder.',
@@ -63,7 +67,9 @@ export const errorsEn: ErrDict = {
 }
 
 export const errorsJa: ErrDict = {
-  'err.E_COMPARE_UNSUPPORTED': '比較できるのは Excel（.xlsx/.xlsm/.xls）または Markdown（.md）のみです。',
+  'err.E_COMPARE_UNSUPPORTED': '比較できるのは Excel（.xlsx/.xlsm/.xls）、Word（.docx）、Markdown（.md）のみです。',
+  'err.E_DOCX_INVALID': 'Word ファイルを読み込めません（有効な .docx ではありません）。',
+  'err.E_DOCX_TOO_LARGE': 'Word ファイルが大きすぎて読み込めません。',
   'err.E_SEARCH_NOT_OPENED': 'このフォルダは開かれていません。',
   'err.E_SEARCH_BAD_QUERY': '検索語が不正です（1〜200 文字）。',
   'err.E_SPECMAP_TOO_BIG': 'フォルダが大きすぎて設計マップを作成できません。より小さいサブフォルダを開いてください。',

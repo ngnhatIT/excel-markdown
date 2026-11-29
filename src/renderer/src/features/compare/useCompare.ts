@@ -13,7 +13,7 @@ export interface CompareSlot {
 }
 
 const EMPTY: CompareSlot = { path: null, text: null, loading: false, error: '' }
-export const isComparable = (p: string): boolean => /\.(xlsx|xlsm|xls|md|markdown)$/i.test(p)
+export const isComparable = (p: string): boolean => /\.(xlsx|xlsm|xls|docx|md|markdown)$/i.test(p)
 
 /** Trạng thái màn hình So sánh: hai file (cũ / mới), nội dung Markdown của từng file và kết quả diff. */
 export function useCompare() {

@@ -9,6 +9,8 @@ export type WorkerRequest =
   | { id: number; type: 'convert'; path: string; sheets: string[]; options: ConvertOptions }
   // Markdown cả workbook để so sánh 新旧 (data: string)
   | { id: number; type: 'workbookMarkdown'; path: string }
+  // Word (.docx) -> Markdown để so sánh 新旧 (data: string); xử lý bất đồng bộ ở worker.ts, không qua handleRequest
+  | { id: number; type: 'docxMarkdown'; path: string }
 
 export type WorkerResponse =
   | { id: number; ok: true; data: unknown }

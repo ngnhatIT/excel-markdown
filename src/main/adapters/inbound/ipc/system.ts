@@ -87,7 +87,7 @@ export function registerSystemIpc(onLangChange: () => void): void {
       const [file] = await pickPaths({
         title: mt('dialog.openCompare'),
         properties: ['openFile'],
-        filters: [{ name: 'Excel / Markdown', extensions: ['xlsx', 'xlsm', 'xls', 'md', 'markdown'] }],
+        filters: [{ name: 'Excel / Word / Markdown', extensions: ['xlsx', 'xlsm', 'xls', 'docx', 'md', 'markdown'] }],
       })
       return { ok: true, data: file ?? null }
     } catch (err) {

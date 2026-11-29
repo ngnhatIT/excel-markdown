@@ -530,7 +530,8 @@ Dùng khi khách gửi bản thiết kế mới và bạn cần biết chính x�
 
 1. Bật chế độ **So sánh**.
 2. Chọn **bản cũ (旧)** và **bản mới (新)**: kéo thả 2 file (file thả trước là bản cũ), hoặc nút **Chọn file…** ở từng
-   ô. Chấp nhận `.xlsx` / `.xlsm` / `.xls` / `.md`; so Excel với Markdown cũng được.
+   ô. Chấp nhận `.xlsx` / `.xlsm` / `.xls` / `.docx` / `.md`; so Excel với Markdown cũng được. File Word được đọc thành
+   Markdown văn bản (tiêu đề, danh sách, đoạn văn, bảng; không đọc ảnh, ghi chú cuối trang, thay đổi theo dõi).
 3. Đọc kết quả ở bảng hai cột:
 
    | Màu | Ý nghĩa |

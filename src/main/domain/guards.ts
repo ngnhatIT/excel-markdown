@@ -54,6 +54,11 @@ export function isExcelPath(p: unknown): boolean {
   return typeof p === 'string' && isAbsolute(p) && EXCEL_EXT_RE.test(p)
 }
 
+/** File Word (.docx) cho so sánh 新旧: đường dẫn tuyệt đối, đúng đuôi (không để renderer đọc file bất kỳ). */
+export function isDocxPath(p: unknown): boolean {
+  return typeof p === 'string' && isAbsolute(p) && /\.docx$/i.test(p)
+}
+
 /** `p` nằm hẳn bên trong thư mục `root` (không phải chính `root`, không thoát ra bằng `..`). */
 export function isInsideDir(root: string, p: string): boolean {
   if (!isAbsolute(root) || !isAbsolute(p)) return false

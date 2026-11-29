@@ -5,6 +5,7 @@
 > output mặc định hoặc breaking change IPC. Mỗi release cập nhật file này.
 
 ## Chưa phát hành
+- **So sánh nhận file Word (.docx)**: đọc tiêu đề, danh sách, đoạn văn và bảng (chỉ văn bản, không ảnh) thành Markdown để so 新旧 như Excel. Đọc trong worker riêng, giới hạn 30 MB file / 60 MB document.xml.
 - **影響調査 lan sang mã nguồn**: nút **Quét mã nguồn** ở kết quả 影響調査, bạn chọn thư mục code, app liệt kê dòng nhắc tới bảng / cột / 画面ID (chỉ đọc; bỏ node_modules, .git, build…, không đi theo symlink; tối đa 5 000 file / 500 kết quả).
 - **Bản đồ thiết kế: So với DB**: chọn `schema.json` do `tbls out -t json` sinh ra, so với テーブル定義 (bảng / cột có ở một bên, kiểu và NULL lệch nhau); không cần driver DB. Kiểu tài liệu không phải SQL (vd 文字列) và tài liệu suy từ テーブル編集仕様 chỉ so tên, không so kiểu. Xuất báo cáo Markdown.
 - **Chế độ tập trung** (Ctrl+\\): ẩn cả hai cột bên để dành chỗ cho tài liệu; bấm lại phím đó (hoặc nút mở cột) để quay về. Không lưu vào cài đặt.

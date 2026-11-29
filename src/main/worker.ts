@@ -4,6 +4,7 @@
  */
 import { readWorkbook } from './adapters/outbound/xlsxFiles'
 import { createWorkbookCache } from './adapters/inbound/worker/workbookCache'
+import { docxToMarkdown } from './adapters/outbound/docxToMd'
 import { handleRequest } from './adapters/inbound/worker/workerHandler'
 import type { WorkerRequest } from './application/ports/workerProtocol'
 
@@ -13,5 +14,12 @@ const cache = createWorkbookCache(argNum('--cache=') || 3, readWorkbook, (argNum
 
 process.parentPort.on('message', (e) => {
   const req = e.data as WorkerRequest
+  if (req.type === 'docxMarkdown') {
+    docxToMarkdown(req.path).then(
+      (data) => process.parentPort.postMessage({ id: req.id, ok: true, data }),
+      (err: unknown) => process.parentPort.postMessage({ id: req.id, ok: false, error: err instanceof Error ? err.message : String(err) })
+    )
+    return
+  }
   process.parentPort.postMessage(handleRequest(cache, req))
 })
