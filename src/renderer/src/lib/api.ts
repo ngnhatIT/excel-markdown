@@ -29,6 +29,7 @@ export interface ConvertProgress {
 }
 
 export interface WindowApi {
+  setUiZoom(factor: number): void
   storeGet<T>(key: string): Promise<T | null>
   storeSet(key: string, value: unknown): Promise<void>
   openExcelFiles(): Promise<string[]>

@@ -33,6 +33,7 @@ import { SpecMapPane } from './features/viewer/SpecMapPane'
 import { useCompare } from './features/compare/useCompare'
 import { usePreview } from './features/excel2md/usePreview'
 import { useShortcuts } from './hooks/useShortcuts'
+import { isAccent, normScale, type Accent } from './lib/appearance'
 import { detectLang, isLang, setLang, t as tr, useT, type Lang } from './i18n'
 
 /** Cửa sổ hẹp hơn thì cột phải tự thu gọn (px) */
@@ -88,6 +89,8 @@ export default function App(): React.ReactElement {
   const effectiveOptions = useMemo(() => (projectCfg ? { ...options, ...projectCfg.config.convert } : options), [options, projectCfg])
   const [recentDirs, setRecentDirs] = useState<string[]>([])
   const [theme, setTheme] = useState<'dark' | 'light'>(systemTheme)
+  const [accent, setAccent] = useState<Accent>('indigo')
+  const [uiScale, setUiScale] = useState(1)
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [selFileId, setSelFileId] = useState<string | null>(null)
   const [selSheet, setSelSheet] = useState<string | null>(null)
@@ -134,6 +137,12 @@ export default function App(): React.ReactElement {
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
   }, [theme])
+  useEffect(() => {
+    document.documentElement.setAttribute('data-accent', accent)
+  }, [accent])
+  useEffect(() => {
+    window.api.setUiZoom(uiScale)
+  }, [uiScale])
 
   useEffect(() => {
     let alive = true
@@ -151,6 +160,8 @@ export default function App(): React.ReactElement {
         if (!alive) return
         setLang(isLang(lg) ? lg : detectLang())
         if (th === 'dark' || th === 'light') setTheme(th)
+        window.api.storeGet<string>('accent').then((v) => { if (isAccent(v)) setAccent(v) }).catch(() => undefined)
+        window.api.storeGet<number>('uiScale').then((v) => setUiScale(normScale(v))).catch(() => undefined)
         if (d) setOutDir(d)
         window.api
           .storeGet<string[]>('recentDirs')
@@ -803,7 +814,16 @@ export default function App(): React.ReactElement {
       }}
     >
       <div className="x2m-shell flex min-h-0 flex-1">
-      <ModeRail mode={appMode} onModeChange={changeAppMode} theme={theme} onToggleTheme={toggleTheme} />
+      <ModeRail
+        mode={appMode}
+        onModeChange={changeAppMode}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        accent={accent}
+        scale={uiScale}
+        onAccent={(a) => { setAccent(a); persist('accent', a) }}
+        onScale={(s) => { setUiScale(s); persist('uiScale', s) }}
+      />
       <div className="x2m-core flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--glass)]">
       <Header
         onPickFiles={isCompare ? pickCompareFile : isView ? pickViewerFolder : pickFiles}

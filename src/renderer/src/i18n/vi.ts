@@ -31,6 +31,14 @@ export const vi = {
   'header.pick.compare': 'Chọn file so sánh',
   'header.theme.toLight': 'Chuyển sang nền sáng',
   'header.theme.toDark': 'Chuyển sang nền tối',
+  'appearance.title': 'Giao diện',
+  'appearance.scale': 'Cỡ giao diện',
+  'appearance.accent': 'Màu nhấn',
+  'appearance.accent.indigo': 'Chàm',
+  'appearance.accent.teal': 'Xanh ngọc',
+  'appearance.accent.violet': 'Tím',
+  'appearance.accent.rose': 'Hồng đất',
+  'appearance.accent.graphite': 'Than chì',
 
   'onboarding.mdview':
     'Kéo thả thư mục hoặc file Markdown vào đây để đọc — **Ctrl+O** mở thư mục, **↑/↓** chuyển file, **Ctrl+K** tìm nhanh, **Alt+←/→** lùi/tiến.',

@@ -31,6 +31,14 @@ export const ja: Dict = {
   'header.pick.compare': '比較するファイルを選択',
   'header.theme.toLight': 'ライトテーマに切り替え',
   'header.theme.toDark': 'ダークテーマに切り替え',
+  'appearance.title': '外観',
+  'appearance.scale': '表示サイズ',
+  'appearance.accent': 'アクセントカラー',
+  'appearance.accent.indigo': '藍',
+  'appearance.accent.teal': '青緑',
+  'appearance.accent.violet': '紫',
+  'appearance.accent.rose': '薔薇',
+  'appearance.accent.graphite': '墨',
 
   'onboarding.mdview':
     'フォルダまたは Markdown ファイルをここにドロップして閲覧 — **Ctrl+O** フォルダを開く、**↑/↓** ファイル切替、**Ctrl+K** クイック検索、**Alt+←/→** 戻る/進む。',

@@ -31,6 +31,14 @@ export const en: Dict = {
   'header.pick.compare': 'Choose files to compare',
   'header.theme.toLight': 'Switch to light theme',
   'header.theme.toDark': 'Switch to dark theme',
+  'appearance.title': 'Appearance',
+  'appearance.scale': 'Interface size',
+  'appearance.accent': 'Accent color',
+  'appearance.accent.indigo': 'Indigo',
+  'appearance.accent.teal': 'Teal',
+  'appearance.accent.violet': 'Violet',
+  'appearance.accent.rose': 'Rose',
+  'appearance.accent.graphite': 'Graphite',
 
   'onboarding.mdview':
     'Drop a folder or Markdown files here to read — **Ctrl+O** open folder, **↑/↓** switch file, **Ctrl+K** quick open, **Alt+←/→** back/forward.',

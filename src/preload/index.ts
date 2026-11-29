@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer, webUtils } from 'electron'
+import { contextBridge, ipcRenderer, webFrame, webUtils } from 'electron'
 import type {
   AiAskRequest,
   AiAskResponse,
@@ -31,6 +31,10 @@ async function unwrap<T>(p: Promise<ApiResult<T>>): Promise<T> {
 }
 
 contextBridge.exposeInMainWorld('api', {
+  // Cỡ giao diện: zoom cả khung (không đổi px trong CSS), chặn giá trị lạ
+  setUiZoom: (f: number): void => {
+    if (Number.isFinite(f)) webFrame.setZoomFactor(Math.min(1.5, Math.max(0.8, f)))
+  },
   storeGet: <T>(key: string): Promise<T | null> =>
     unwrap(ipcRenderer.invoke('store:get', key) as Promise<ApiResult<T | null>>),
   storeSet: (key: string, value: unknown): Promise<void> =>

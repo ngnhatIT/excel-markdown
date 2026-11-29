@@ -5,6 +5,7 @@
 > output mặc định hoặc breaking change IPC. Mỗi release cập nhật file này.
 
 ## Chưa phát hành
+- **Tùy chỉnh giao diện** (nút răng cưa ở thanh trái): 5 màu nhấn (chàm, xanh ngọc, tím, hồng đất, than chì, đạt tương phản chữ trắng ≥ 4.5:1 ở cả hai theme) và cỡ giao diện 90–125%; lưu theo máy, giá trị lạ trong store tự về mặc định.
 - Trợ lý AI: tùy chọn **Tìm theo nghĩa (embedding)** (mặc định tắt, Gemini / OpenAI): trộn thứ hạng theo nghĩa với BM25
   (Reciprocal Rank Fusion) khi thư mục lớn hơn mức ngữ cảnh. Bật thì nội dung cả thư mục được gửi để lấy vector.
 - Mock / テスト観点表: tên cột khớp một phần (`入力項目名`, `入力桁数`, `Input type`…), không cần khai trong `x2m.json`.

@@ -2,6 +2,8 @@ import type { AppMode } from '../../../shared/types'
 import { cn } from '../lib/utils'
 import { LANGS, useLang, useT, type Lang } from '../i18n'
 import { cx } from '../lib/ui'
+import type { Accent } from '../lib/appearance'
+import { AppearanceMenu } from './AppearanceMenu'
 import { IconBook, IconCompare, IconFolder, IconMarkdown, IconMoon, IconPlus, IconSheetToMd, IconSun } from './icons'
 
 interface Props {
@@ -11,6 +13,10 @@ interface Props {
   mode: AppMode
   onModeChange: (m: AppMode) => void
   onLangChange: (l: Lang) => void
+  accent: Accent
+  scale: number
+  onAccent: (a: Accent) => void
+  onScale: (s: number) => void
 }
 
 const MODES: AppMode[] = ['excel2md', 'mdview', 'compare']
@@ -23,7 +29,7 @@ const MODE_ICON: Record<AppMode, (p: { size?: number }) => React.ReactElement> =
 const LANG_SHORT: Record<Lang, string> = { vi: 'VI', en: 'EN', ja: '日本語' }
 
 /** Thanh chế độ dọc bên trái (nền chàm 藍): logo, 4 chế độ (icon + tên), đổi sáng / tối ở đáy. */
-export function ModeRail({ mode, onModeChange, theme, onToggleTheme }: Pick<Props, 'mode' | 'onModeChange' | 'theme' | 'onToggleTheme'>): React.ReactElement {
+export function ModeRail({ mode, onModeChange, theme, onToggleTheme, accent, scale, onAccent, onScale }: Pick<Props, 'mode' | 'onModeChange' | 'theme' | 'onToggleTheme' | 'accent' | 'scale' | 'onAccent' | 'onScale'>): React.ReactElement {
   const t = useT()
   const themeLabel = t(theme === 'dark' ? 'header.theme.toLight' : 'header.theme.toDark')
   const railBtn =
@@ -52,7 +58,8 @@ export function ModeRail({ mode, onModeChange, theme, onToggleTheme }: Pick<Prop
           </button>
         )
       })}
-      <button className={cn(railBtn, 'mt-auto')} onClick={onToggleTheme} title={themeLabel} aria-label={themeLabel}>
+      <AppearanceMenu className="mt-auto" accent={accent} scale={scale} onAccent={onAccent} onScale={onScale} />
+      <button className={railBtn} onClick={onToggleTheme} title={themeLabel} aria-label={themeLabel}>
         {theme === 'dark' ? <IconSun size={18} /> : <IconMoon size={18} />}
       </button>
     </nav>
