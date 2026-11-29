@@ -12,6 +12,7 @@ import type {
   OutputMode,
 } from '../../../shared/types'
 import type { SpecIndex } from '../../../shared/specIndex'
+import type { CodeScanPayload } from '../../../shared/specImpact'
 import type { MockScreen } from '../../../shared/mockScreen'
 import type { TranslateResult } from '../../../shared/translate'
 import type { FoundProjectConfig } from '../../../shared/projectConfig'
@@ -34,6 +35,7 @@ export interface WindowApi {
   storeSet(key: string, value: unknown): Promise<void>
   openExcelFiles(): Promise<string[]>
   openMarkdownFiles(): Promise<string[]>
+  scanCode(terms: string[]): Promise<CodeScanPayload | null>
   openSchemaJson(): Promise<string | null>
   openCompareFile(): Promise<string | null>
   compareRead(path: string): Promise<string>

@@ -14,6 +14,7 @@ import type {
   OutputMode,
 } from '../shared/types'
 import type { SpecIndex } from '../shared/specIndex'
+import type { CodeScanPayload } from '../shared/specImpact'
 import type { MockScreen } from '../shared/mockScreen'
 import type { TranslateResult } from '../shared/translate'
 import type { FoundProjectConfig } from '../shared/projectConfig'
@@ -44,6 +45,8 @@ contextBridge.exposeInMainWorld('api', {
     unwrap(ipcRenderer.invoke('dialog:openExcelFiles') as Promise<ApiResult<string[]>>),
   openMarkdownFiles: (): Promise<string[]> =>
     unwrap(ipcRenderer.invoke('dialog:openMarkdownFiles') as Promise<ApiResult<string[]>>),
+  scanCode: (terms: string[]): Promise<CodeScanPayload | null> =>
+    unwrap(ipcRenderer.invoke('code:scan', terms) as Promise<ApiResult<CodeScanPayload | null>>),
   openSchemaJson: (): Promise<string | null> =>
     unwrap(ipcRenderer.invoke('dialog:openSchemaJson') as Promise<ApiResult<string | null>>),
   openCompareFile: (): Promise<string | null> =>

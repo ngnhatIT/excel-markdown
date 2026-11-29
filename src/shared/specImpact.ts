@@ -126,3 +126,17 @@ export function impactOf(index: SpecIndex, query: string): ImpactResult {
 }
 
 const labelOf = (index: SpecIndex, key: string): string => index.nodes.find((n) => n.key === key)?.label ?? key.replace(/^\?/, '')
+
+/** Từ khóa để tìm trong mã nguồn: từng phần của `TBL.COL` (≥ 3 ký tự), bỏ trùng, tối đa 10. */
+export function impactCodeTerms(r: ImpactResult): string[] {
+  const parts = r.targets.flatMap((t) => t.split('.').map((p) => p.trim()))
+  return [...new Set(parts.filter((p) => p.length >= 3))].slice(0, 10)
+}
+
+/** Kết quả quét mã nguồn trả về renderer (IPC `code:scan`). */
+export interface CodeScanPayload {
+  root: string
+  hits: { rel: string; line: number; term: string; snippet: string }[]
+  files: number
+  truncated: boolean
+}

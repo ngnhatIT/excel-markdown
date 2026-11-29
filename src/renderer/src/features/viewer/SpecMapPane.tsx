@@ -8,8 +8,10 @@ import {
   erMermaid,
   impactOf,
   impactSuggestions,
+  impactCodeTerms,
   tableText,
   transitionMermaid,
+  type CodeScanPayload,
   type ImpactResult,
   type SpecIndex,
   type SpecIssue,
@@ -152,6 +154,15 @@ export function SpecMapPane({ root, onOpen, onClose }: Props): React.ReactElemen
   const suggest = useMemo(() => (index ? suggestGlossary(index) : []), [index])
   const columns = useMemo(() => index?.tables.reduce((n, d) => n + d.columns.length, 0) ?? 0, [index])
   const errors = index?.issues.filter((i) => i.severity === 'error').length ?? 0
+  const [codeScan, setCodeScan] = useState<CodeScanPayload | null>(null)
+  const scanCodeFor = async (r: ImpactResult): Promise<void> => {
+    try {
+      const res = await window.api.scanCode(impactCodeTerms(r))
+      if (res) setCodeScan(res)
+    } catch (err) {
+      toast(errMsg(err), 'err')
+    }
+  }
   const [dbReport, setDbReport] = useState<string | null>(null)
   const compareDb = async (): Promise<void> => {
     if (!index) return
@@ -205,6 +216,7 @@ export function SpecMapPane({ root, onOpen, onClose }: Props): React.ReactElemen
   const [query, setQuery] = useState('')
   const [impact, setImpact] = useState<{ q: string; r: ImpactResult } | null>(null)
   const suggestions = useMemo(() => (index ? impactSuggestions(index) : []), [index])
+  useEffect(() => setCodeScan(null), [impact?.q])
   useEffect(() => setImpact((cur) => (cur && index ? { q: cur.q, r: impactOf(index, cur.q) } : null)), [index])
   const runImpact = (): void => {
     if (index && query.trim()) setImpact({ q: query.trim(), r: impactOf(index, query) })
@@ -554,6 +566,11 @@ export function SpecMapPane({ root, onOpen, onClose }: Props): React.ReactElemen
                       hits: impact.r.groups.reduce((n, g) => n + g.hits.length, 0),
                     })}
                   </p>
+                  {impactCodeTerms(impact.r).length > 0 && (
+                    <button className={cx('x2m-specmap-codescan', btnGhost, btnSm)} onClick={() => void scanCodeFor(impact.r)} title={t('sm.code.title')}>
+                      {t('sm.code.button')}
+                    </button>
+                  )}
                   <ExportBar
                     md={() => impactMarkdown(impact.r)}
                     tsv={() => tableText(impactRows(impact.r), 'tsv')}
@@ -578,6 +595,20 @@ export function SpecMapPane({ root, onOpen, onClose }: Props): React.ReactElemen
                       )
                     })}
                   </div>
+                )}
+                {codeScan && (
+                  <section className="x2m-specmap-codehits glass-chip rounded-lg p-2" aria-label={t('sm.code.heading')}>
+                    <h3 className="m-0 px-2 pb-1 text-[12px] font-semibold text-ink">
+                      {t('sm.code.heading')}: {codeScan.hits.length > 0 ? t('sm.code.summary', { n: codeScan.hits.length, files: codeScan.files, root: codeScan.root }) : t('sm.code.none', { files: codeScan.files })}
+                    </h3>
+                    {codeScan.truncated && <p className="m-0 px-2 pb-1 text-xs text-warning">{t('sm.code.truncated')}</p>}
+                    {codeScan.hits.map((h, i) => (
+                      <div key={i} className="flex gap-2 px-2 py-0.5 text-xs" title={`${h.rel}:${h.line}`}>
+                        <span className="w-48 shrink-0 truncate font-mono text-faint">{h.rel}:{h.line}</span>
+                        <span className="min-w-0 truncate">{h.snippet}</span>
+                      </div>
+                    ))}
+                  </section>
                 )}
                 {impact.r.groups.map((g) => (
                   <section key={g.rel} className="x2m-specmap-group glass-chip rounded-lg p-2">

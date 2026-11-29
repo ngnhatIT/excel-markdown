@@ -7,6 +7,7 @@ import { safeFileName } from '../../../domain/excel/output'
 import { isOpenableDirectory } from '../../../domain/guards'
 import { isSecretStoreKey } from '../../outbound/llm/aiConfig'
 import { logError, readStore, updateStore } from '../../outbound/store'
+import { scanCode } from '../../outbound/codeScan'
 import { findProjectConfig } from '../../outbound/projectConfigFile'
 import { parseProjectConfig, PROJECT_CONFIG_FILE } from '../../../../shared/projectConfig'
 import { mt, setMainLang } from '../../../i18nMain'
@@ -103,6 +104,21 @@ export function registerSystemIpc(onLangChange: () => void): void {
       return { ok: true, data: await readFile(file, 'utf-8') }
     } catch (err) {
       void logError('dialog:openSchemaJson', err)
+      return { ok: false, error: errorCode(err) }
+    }
+  })
+
+  /** 影響調査 -> mã nguồn: người dùng tự chọn thư mục code trong hộp thoại (renderer không chỉ định đường dẫn), main quét và trả kết quả. */
+  ipcMain.handle('code:scan', async (_e, terms: unknown) => {
+    try {
+      if (!Array.isArray(terms) || terms.length === 0 || terms.length > 20 || !terms.every((t) => typeof t === 'string' && t.length <= 100)) {
+        return { ok: false, error: 'E_BAD_REQUEST' }
+      }
+      const [dir] = await pickPaths({ title: mt('dialog.codeDir'), properties: ['openDirectory'] })
+      if (!dir) return { ok: true, data: null }
+      return { ok: true, data: { root: dir, ...(await scanCode(dir, terms as string[])) } }
+    } catch (err) {
+      void logError('code:scan', err)
       return { ok: false, error: errorCode(err) }
     }
   })

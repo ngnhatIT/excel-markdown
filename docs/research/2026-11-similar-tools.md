@@ -10,6 +10,7 @@ Từ lúc viết khảo sát, CLI và MCP đã bị gỡ (commit `53d75e3`), nê
 | Mục | Trạng thái | Ghi chú |
 |---|---|---|
 | 4. Xuất mô hình thiết kế ra JSON | **Xong** | Nút **Lưu JSON** trong Bản đồ thiết kế |
+| 6. 影響調査 lan sang mã nguồn | **Xong** | Nút **Quét mã nguồn**: người dùng chọn thư mục, quét chuỗi thường, có giới hạn cứng |
 | 5. So tài liệu với DB thật | **Xong** | Nút **So với DB**, đọc `schema.json` của `tbls out -t json` |
 | 8. Ước lượng token (một phần) | **Xong một phần** | Thanh thống kê xem trước có ≈ token; chưa nén mạnh hơn cho sheet số liệu lớn |
 | Nhiều dự án | **Thêm** | Nhớ 8 thư mục tài liệu gần nhất; nút **Tạo x2m.json** mẫu |
@@ -18,7 +19,6 @@ Từ lúc viết khảo sát, CLI và MCP đã bị gỡ (commit `53d75e3`), nê
 Hoãn, kèm lý do:
 
 - **1. Ghi ngược vào Excel gốc**: giá trị lớn nhất nhưng cần source map ô nguồn ↔ dòng Markdown trong engine và kiểm kỹ để không hỏng file khách. Cần thiết kế riêng (spec + test trên nhiều mẫu Excel thật) trước khi code.
-- **6. 影響調査 lan sang mã nguồn**: cần quyết định cách quét thư mục code an toàn (quyền, kích thước, bỏ qua `node_modules`).
 - **7. Lint văn bản tiếng Nhật**: nên đọc kết quả textlint thay vì tự viết luật; cần định dạng đầu vào ổn định.
 - **10, 11, 13**: rủi ro cao hoặc phụ thuộc môi trường (merge driver, bản web, chụp ảnh sheet).
 - **12. Nhận .docx / .pdf**: chỉ đáng khi dự án có 設計書 dạng Word; nếu làm thì gọi công cụ ngoài, không tự viết parser.
