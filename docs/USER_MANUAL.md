@@ -121,6 +121,10 @@ npm run dev
 
 ## 3. Làm quen giao diện
 
+Tùy chỉnh: nút răng cưa ở đáy thanh trái chọn **màu nhấn** (5 màu) và **cỡ giao diện** (90–125%); đổi nền sáng / tối bằng nút mặt trăng ngay dưới.
+Chế độ Đọc Markdown nhớ 8 thư mục mở gần nhất, đổi nhanh bằng ô chọn cạnh tên chế độ (hiện khi có từ 2 thư mục). Thanh thống kê xem trước ghi cả số token ước lượng.
+Bản đồ thiết kế có nút **Lưu JSON** xuất toàn bộ mô hình (màn hình, 遷移, bảng, tham chiếu, vấn đề) cho script / công cụ khác.
+
 ```
 ┌──────┬──────────────────────────────────────────────────────────────────────┐
 │ Logo │ Tên chế độ đang dùng                    VI EN 日本語  [Nút chính]      │
@@ -661,7 +665,8 @@ bộ nhớ, đóng app là mất.
 ## 10. Cấu hình dự án `x2m.json`
 
 Đặt `x2m.json` trong thư mục tài liệu (thường ở gốc repo, commit cùng tài liệu) để cả đội convert ra cùng kết quả và
-dùng chung luật nhận diện. Không có file thì app chạy như mặc định.
+dùng chung luật nhận diện. Không có file thì app chạy như mặc định. Chưa có thì bấm **Tạo x2m.json** ở cột Tùy chọn (khi đã chọn thư mục xuất): app ghi file mẫu
+(chỉ gồm tùy chọn khác mặc định cùng các danh sách luật rỗng để điền), không bao giờ ghi đè file có sẵn.
 
 ```json
 {
@@ -749,6 +754,7 @@ kiếm, Trợ lý AI và Bản đồ thiết kế đều đọc các file này c
 | `Alt+←` / `Alt+→` | Lùi / tiến |
 | `F7` / `Shift+F7` | So sánh: thay đổi sau / trước |
 | `Ctrl+Shift+T` | Dịch đoạn đang bôi đen |
+| `Ctrl+\` | Chế độ tập trung: ẩn / hiện cả hai cột bên |
 | `Esc` | Đóng popup / bảng lệnh, xóa ô lọc |
 
 ---
