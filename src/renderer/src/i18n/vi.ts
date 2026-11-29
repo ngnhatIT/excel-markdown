@@ -42,7 +42,7 @@ export const vi = {
   'appearance.accent.graphite': 'Than chì',
 
   'onboarding.mdview':
-    'Kéo thả thư mục hoặc file Markdown vào đây để đọc — **Ctrl+O** mở thư mục, **↑/↓** chuyển file, **Ctrl+K** tìm nhanh, **Alt+←/→** lùi/tiến.',
+    'Kéo thả thư mục hoặc file Markdown vào đây để đọc — **Ctrl+O** mở thư mục, **↑/↓** chuyển file, **Ctrl+K** tìm nhanh, **Alt+←/→** lùi/tiến. **Ctrl+\\** chế độ tập trung (ẩn hai cột bên).',
   'onboarding.excel2md': 'Kéo thả file Excel vào đây để bắt đầu — **Ctrl+O** thêm file, **Ctrl+Enter** để convert.',
   'onboarding.compare': 'Chọn **bản cũ** và **bản mới** (Excel hoặc Markdown) để xem thay đổi — **F7** nhảy tới thay đổi kế tiếp.',
 

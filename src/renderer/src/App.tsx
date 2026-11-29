@@ -226,9 +226,16 @@ export default function App(): React.ReactElement {
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
   }, [])
-  const sideHidden = sideCollapsed || autoSide
+  /** Chế độ tập trung (Ctrl+\): ẩn cả hai cột bên, không lưu; bấm nút mở cột nào thì thoát chế độ, cột trở về trạng thái cũ */
+  const [focusMode, setFocusMode] = useState(false)
+  const sideHidden = sideCollapsed || autoSide || focusMode
+  const leftHidden = leftCollapsed || focusMode
 
   const toggleSide = useCallback(() => {
+    if (focusMode) {
+      setFocusMode(false)
+      return
+    }
     if (sideHidden) {
       setAutoSide(false)
       if (sideCollapsed) {
@@ -239,14 +246,18 @@ export default function App(): React.ReactElement {
       setSideCollapsed(true)
       persist('sideCollapsed', true)
     }
-  }, [persist, sideHidden, sideCollapsed])
+  }, [persist, sideHidden, sideCollapsed, focusMode])
 
   const toggleLeft = useCallback(() => {
+    if (focusMode) {
+      setFocusMode(false)
+      return
+    }
     setLeftCollapsed((c) => {
       persist('leftCollapsed', !c)
       return !c
     })
-  }, [persist])
+  }, [persist, focusMode])
 
   // Thư mục tài liệu đang mở thành "dự án gần đây" (tối đa 8) để đổi nhanh giữa nhiều dự án
   const viewerRoot = viewer.root
@@ -807,6 +818,7 @@ export default function App(): React.ReactElement {
             ? Math.min(2, Math.round((z + 0.1) * 100) / 100)
             : Math.max(0.5, Math.round((z - 0.1) * 100) / 100)
       ),
+    onFocusMode: () => setFocusMode((f) => !f),
     onPalette: isView ? () => setPaletteOpen((o) => !o) : undefined,
     onHistory: isView ? (dir) => void viewerNavigate(dir) : undefined,
   })
@@ -871,6 +883,7 @@ export default function App(): React.ReactElement {
           <ComparePane state={compare} dragOver={dragOver} />
         ) : isView ? (
           <>
+            {!focusMode && (
             <MdTreeList
               root={viewer.root}
               tree={viewer.tree}
@@ -911,6 +924,7 @@ export default function App(): React.ReactElement {
               onCloseFolder={viewer.closeFolder}
               onRemoveLoose={viewer.removeLoose}
             />
+            )}
 
             {specMapOpen && viewer.root ? (
               <SpecMapPane root={viewer.root} onOpen={openFromMap} onClose={closeSpecMap} />
@@ -997,12 +1011,12 @@ export default function App(): React.ReactElement {
               onRemoveFile={removeFile}
               onClearAll={clearAllFiles}
               onReloadSheets={reloadSheets}
-              collapsed={leftCollapsed}
+              collapsed={leftHidden}
               onToggleCollapsed={toggleLeft}
               width={leftWidth}
             />
 
-            {!leftCollapsed && (
+            {!leftHidden && (
               <div
                 className="x2m-resizer relative z-[5] -mx-[3px] w-[5px] shrink-0 cursor-col-resize bg-transparent transition-colors duration-300 ease-spring hover:bg-accent/70 active:bg-accent"
                 onMouseDown={(e) => startResize('left', e)}

@@ -42,7 +42,7 @@ export const en: Dict = {
   'appearance.accent.graphite': 'Graphite',
 
   'onboarding.mdview':
-    'Drop a folder or Markdown files here to read — **Ctrl+O** open folder, **↑/↓** switch file, **Ctrl+K** quick open, **Alt+←/→** back/forward.',
+    'Drop a folder or Markdown files here to read — **Ctrl+O** open folder, **↑/↓** switch file, **Ctrl+K** quick open, **Alt+←/→** back/forward. **Ctrl+\\** focus mode (hide both side panels).',
   'onboarding.excel2md': 'Drop Excel files here to start — **Ctrl+O** add files, **Ctrl+Enter** convert.',
   'onboarding.compare': 'Choose the **old** and **new** version (Excel or Markdown) to see what changed — **F7** jumps to the next change.',
 

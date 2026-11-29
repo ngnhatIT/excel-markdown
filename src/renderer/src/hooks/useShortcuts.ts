@@ -11,6 +11,8 @@ export interface ShortcutHandlers {
   onPickFiles: () => void
   /** Ctrl+= / Ctrl+- / Ctrl+0 */
   onZoom: (action: 'in' | 'out' | 'reset') => void
+  /** Ctrl+\ / Cmd+\ (cả khi đang gõ): bật / tắt chế độ tập trung (ẩn cả hai cột bên) */
+  onFocusMode?: () => void
   /** Ctrl+K / Cmd+K (cả khi đang gõ): bảng lệnh. Không truyền = phím không làm gì */
   onPalette?: () => void
   /** Alt+← / Alt+→ khi không focus ô nhập: Lùi / Tiến */
@@ -35,6 +37,11 @@ export function useShortcuts(handlers: ShortcutHandlers): void {
       if (mod && (e.key === 'o' || e.key === 'O')) {
         e.preventDefault()
         h.onPickFiles()
+        return
+      }
+      if (mod && !e.altKey && !e.shiftKey && e.key === '\\' && h.onFocusMode) {
+        e.preventDefault()
+        h.onFocusMode()
         return
       }
       if (mod && !e.altKey && !e.shiftKey && (e.key === 'k' || e.key === 'K') && h.onPalette) {

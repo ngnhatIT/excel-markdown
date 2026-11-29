@@ -42,7 +42,7 @@ export const ja: Dict = {
   'appearance.accent.graphite': '墨',
 
   'onboarding.mdview':
-    'フォルダまたは Markdown ファイルをここにドロップして閲覧 — **Ctrl+O** フォルダを開く、**↑/↓** ファイル切替、**Ctrl+K** クイック検索、**Alt+←/→** 戻る/進む。',
+    'フォルダまたは Markdown ファイルをここにドロップして閲覧 — **Ctrl+O** フォルダを開く、**↑/↓** ファイル切替、**Ctrl+K** クイック検索、**Alt+←/→** 戻る/進む。 **Ctrl+\\** 集中モード（両サイドパネルを隠す）。',
   'onboarding.excel2md': 'Excel ファイルをここにドロップして開始 — **Ctrl+O** ファイル追加、**Ctrl+Enter** 変換。',
   'onboarding.compare': '**旧版**と**新版**（Excel または Markdown）を選ぶと変更点を表示します — **F7** で次の変更へ移動。',
 
