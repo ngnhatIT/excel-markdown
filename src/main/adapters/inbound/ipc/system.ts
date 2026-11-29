@@ -151,6 +151,26 @@ export function registerSystemIpc(onLangChange: () => void): void {
     }
   })
 
+  /** Lưu file JSON (mô hình thiết kế từ Bản đồ thiết kế). Luôn đuôi .json; trả đường dẫn, null nếu hủy. */
+  ipcMain.handle('export:json', async (_e, defaultName: unknown, json: unknown) => {
+    try {
+      if (typeof defaultName !== 'string' || typeof json !== 'string') return { ok: false, error: 'E_BAD_REQUEST' }
+      if (json.length > MD_EXPORT_MAX) return { ok: false, error: 'E_EXPORT_TOO_LARGE' }
+      const res = await dialog.showSaveDialog({
+        title: mt('dialog.saveJson'),
+        defaultPath: safeFileName(defaultName.replace(/\.json$/i, '')) + '.json',
+        filters: [{ name: 'JSON', extensions: ['json'] }],
+      })
+      if (res.canceled || !res.filePath) return { ok: true, data: null }
+      const filePath = /\.json$/i.test(res.filePath) ? res.filePath : res.filePath + '.json'
+      await writeFile(filePath, json, 'utf-8')
+      return { ok: true, data: filePath }
+    } catch (err) {
+      void logError('export:json', err)
+      return { ok: false, error: errorCode(err) }
+    }
+  })
+
   ipcMain.handle('shell:openPath', async (_e, target: unknown) => {
     try {
       // Chỉ mở thư mục (thư mục xuất); không bao giờ mở/chạy file.

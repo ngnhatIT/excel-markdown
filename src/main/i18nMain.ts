@@ -15,6 +15,7 @@ const vi = {
   'dialog.mdFolder': 'Chọn thư mục chứa file Markdown',
   'dialog.saveHtml': 'Lưu trang HTML',
   'dialog.saveMd': 'Lưu file Markdown',
+  'dialog.saveJson': 'Lưu file JSON',
 
   'overwrite.one': 'File {name} đã tồn tại. Ghi đè?',
   'overwrite.many': '{n} file .md đã có trong thư mục xuất (vd {name}). Ghi đè?',
@@ -95,6 +96,7 @@ const en: MainDict = {
   'dialog.mdFolder': 'Select a folder of Markdown files',
   'dialog.saveHtml': 'Save HTML page',
   'dialog.saveMd': 'Save Markdown file',
+  'dialog.saveJson': 'Save JSON file',
 
   'overwrite.one': '{name} already exists. Overwrite?',
   'overwrite.many': '{n} .md files already exist in the output folder (e.g. {name}). Overwrite?',
@@ -172,6 +174,7 @@ const ja: MainDict = {
   'dialog.mdFolder': 'Markdown ファイルのフォルダーを選択',
   'dialog.saveHtml': 'HTML ページを保存',
   'dialog.saveMd': 'Markdown ファイルを保存',
+  'dialog.saveJson': 'JSON ファイルを保存',
 
   'overwrite.one': '{name} は既に存在します。上書きしますか？',
   'overwrite.many': '出力フォルダーに .md ファイルが {n} 件あります（例: {name}）。上書きしますか？',

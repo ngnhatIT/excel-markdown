@@ -5,6 +5,7 @@
 > output mặc định hoặc breaking change IPC. Mỗi release cập nhật file này.
 
 ## Chưa phát hành
+- **Bản đồ thiết kế: nút Lưu JSON** xuất cả mô hình (màn hình, 遷移, bảng, tham chiếu, vấn đề) để script / công cụ khác dùng thẳng, không phải parse Markdown.
 - **Chuyển nhanh giữa nhiều dự án**: chế độ Đọc Markdown nhớ 8 thư mục tài liệu mở gần nhất, chọn trong ô trên thanh tiêu đề (hiện khi có từ 2 thư mục).
 - **Tùy chỉnh giao diện** (nút răng cưa ở thanh trái): 5 màu nhấn (chàm, xanh ngọc, tím, hồng đất, than chì, đạt tương phản chữ trắng ≥ 4.5:1 ở cả hai theme) và cỡ giao diện 90–125%; lưu theo máy, giá trị lạ trong store tự về mặc định.
 - Trợ lý AI: tùy chọn **Tìm theo nghĩa (embedding)** (mặc định tắt, Gemini / OpenAI): trộn thứ hạng theo nghĩa với BM25

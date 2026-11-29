@@ -151,6 +151,15 @@ export function SpecMapPane({ root, onOpen, onClose }: Props): React.ReactElemen
   const suggest = useMemo(() => (index ? suggestGlossary(index) : []), [index])
   const columns = useMemo(() => index?.tables.reduce((n, d) => n + d.columns.length, 0) ?? 0, [index])
   const errors = index?.issues.filter((i) => i.severity === 'error').length ?? 0
+  const saveModel = async (): Promise<void> => {
+    if (!index) return
+    try {
+      const saved = await window.api.saveJson('design-model', JSON.stringify(index, null, 2))
+      if (saved) toast(t('sm.export.saved', { path: saved }), 'ok')
+    } catch (err) {
+      toast(t('sm.export.saveFailed', { err: errMsg(err) }), 'err')
+    }
+  }
   const empty = !!index && index.screens.length === 0 && index.transitions.length === 0 && index.tables.length === 0
 
   /** Nút màn hình trong sơ đồ: bấm / Enter mở tài liệu định nghĩa 画面ID (Mermaid strict không cho click nên gắn tay). */
@@ -266,6 +275,11 @@ export function SpecMapPane({ root, onOpen, onClose }: Props): React.ReactElemen
           </span>
         )}
         <span className="ml-auto flex shrink-0 items-center gap-1">
+          {index && !empty && (
+            <button className={cx('x2m-specmap-json', btnGhost, btnSm)} onClick={() => void saveModel()} title={t('sm.json.title')}>
+              {t('sm.json.save')}
+            </button>
+          )}
           {index && index.screens.length > 0 && (
             <button className={cx('x2m-specmap-mock', btnGhost, btnSm)} onClick={() => void openMock()} title={t('mock.folderTitle')}>
               {t('mock.button')}

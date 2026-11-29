@@ -540,3 +540,10 @@ describe('画面遷移 có `/` nhưng không phải đường dẫn menu', () =>
     expect(idx.transitions).toEqual([])
   })
 })
+
+describe('mô hình thiết kế xuất JSON', () => {
+  it('JSON.stringify -> parse giữ nguyên (không chứa Map / Set / hàm)', () => {
+    expect(JSON.parse(JSON.stringify(index))).toEqual(index)
+    expect(index.screens.length).toBeGreaterThan(0)
+  })
+})
