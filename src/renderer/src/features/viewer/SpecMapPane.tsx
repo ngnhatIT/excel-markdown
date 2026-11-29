@@ -328,7 +328,7 @@ export function SpecMapPane({ root, onOpen, onClose }: Props): React.ReactElemen
           <section className="x2m-specmap-dbreport border-b border-line bg-soft p-4" aria-label={t('sm.db.heading')}>
             <div className="mb-2 flex items-center gap-2">
               <h2 className="m-0 text-[13px] font-semibold text-ink">{t('sm.db.heading')}</h2>
-              <ExportBar md={() => dbReport} tsv={() => dbReport} name="db-diff" label={t('sm.db.heading')} />
+              <ExportBar md={() => dbReport} tsv={() => dbReport.split('\n').filter((l) => l.startsWith('|') && !l.startsWith('|---')).map((l) => l.slice(1, -1).split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, '|')).join('\t')).join('\n')} name="db-diff" label={t('sm.db.heading')} />
               <button className={cx(btnGhost, btnSm)} onClick={() => setDbReport(null)}>
                 {t('sm.db.close')}
               </button>
