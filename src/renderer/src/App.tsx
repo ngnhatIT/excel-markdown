@@ -10,7 +10,7 @@ import {
   type OutputMode,
 } from '../../shared/types'
 import { hrefHash, imageUrl, resolveRelative } from '../../shared/mdView'
-import type { FoundProjectConfig } from '../../shared/projectConfig'
+import { starterProjectConfig, type FoundProjectConfig } from '../../shared/projectConfig'
 import { errMsg } from './lib/api'
 import { baseName, copyText, toast } from './lib/utils'
 import { iconBtn } from './lib/ui'
@@ -466,6 +466,16 @@ export default function App(): React.ReactElement {
     lastSkipDel.current = effectiveOptions.skipDelSheets
     void relistAll(effectiveOptions.skipDelSheets)
   }, [effectiveOptions.skipDelSheets, relistAll])
+
+  const createProjectConfig = useCallback(async () => {
+    try {
+      await window.api.configCreate(outDir, starterProjectConfig(options))
+      setProjectCfg(await window.api.configFind(outDir))
+      toast(tr('toast.projectCreated'), 'ok')
+    } catch (err) {
+      toast(errMsg(err), 'err')
+    }
+  }, [outDir, options])
 
   const openProjectConfig = useCallback(async (path: string) => {
     try {
@@ -1036,6 +1046,7 @@ export default function App(): React.ReactElement {
             <OptionsPanel
               options={effectiveOptions}
               projectConfig={projectCfg}
+              onCreateProjectConfig={outDir ? () => void createProjectConfig() : undefined}
               onOpenProjectConfig={openProjectConfig}
               outputMode={outputMode}
               onSetOption={setOption}

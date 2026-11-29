@@ -188,6 +188,9 @@ export const ja: Dict = {
   'opts.project.locked': 'チーム全員が同じ結果になるよう、このファイルで指定されたオプションは固定されます。',
   'opts.project.none': 'このファイルには変換オプションの指定がありません。',
   'opts.project.open': 'x2m.json を開く',
+  'opts.project.create': 'x2m.json を作成',
+  'opts.project.createHint': 'x2m.json がありません。出力フォルダにプロジェクト設定のひな形を作成し、チームでオプションと判定ルールを共有します。',
+  'toast.projectCreated': 'x2m.json を作成しました',
   'project.applied': 'x2m.json のルールを適用中',
   'opts.note':
     '基本設計のバナー、機能ID/画面ID/テーブルID のメタ情報、セクション、No/№/項番 の表、2 段ヘッダー、横/縦の結合セル、表末尾の ※ 注記、シート間の数式を自動認識します。ショートカット：Ctrl+O ファイル追加、Ctrl+Enter 変換。',

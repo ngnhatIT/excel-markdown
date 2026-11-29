@@ -188,6 +188,9 @@ export const vi = {
   'opts.project.locked': 'Các tùy chọn có trong file bị khóa để cả đội convert ra cùng kết quả.',
   'opts.project.none': 'File không đặt tùy chọn convert nào.',
   'opts.project.open': 'Mở x2m.json',
+  'opts.project.create': 'Tạo x2m.json',
+  'opts.project.createHint': 'Chưa có x2m.json: tạo file cấu hình dự án mẫu trong thư mục xuất để cả đội dùng chung tùy chọn và luật nhận diện.',
+  'toast.projectCreated': 'Đã tạo x2m.json',
   'project.applied': 'Đang áp dụng luật của x2m.json',
   'opts.note':
     'App tự nhận diện banner 基本設計, meta 機能ID/画面ID/テーブルID, section, bảng No/№/項番, header 2 tầng, ô merge ngang/dọc, ghi chú ※ cuối bảng và công thức liên sheet. Phím tắt: Ctrl+O thêm file, Ctrl+Enter để convert.',

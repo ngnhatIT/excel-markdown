@@ -29,6 +29,8 @@ interface Props {
   width?: number
   /** x2m.json áp dụng cho thư mục xuất: tùy chọn có trong file bị khóa theo file */
   projectConfig?: FoundProjectConfig | null
+  /** Có thư mục xuất mà chưa có x2m.json: cho phép tạo file mẫu */
+  onCreateProjectConfig?: () => void
   onOpenProjectConfig?: (path: string) => void
 }
 
@@ -44,6 +46,7 @@ export function OptionsPanel({
   onToggleCollapsed,
   width,
   projectConfig,
+  onCreateProjectConfig,
   onOpenProjectConfig,
 }: Props): React.ReactElement {
   const t = useT()
@@ -83,6 +86,14 @@ export function OptionsPanel({
       }
     >
       <div className="x2m-opts flex flex-col gap-2.5 px-3 pb-4 pt-3">
+        {!projectConfig && onCreateProjectConfig && (
+          <div className={`x2m-project-config ${optGroup} text-xs leading-[1.5]`} role="note">
+            <div className="text-dim">{t('opts.project.createHint')}</div>
+            <button type="button" className={cx('btn btn-sm btn-ghost self-start', btnGhost, btnSm)} onClick={onCreateProjectConfig}>
+              {t('opts.project.create')}
+            </button>
+          </div>
+        )}
         {projectConfig && (
           <div className={`x2m-project-config ${optGroup} text-xs leading-[1.5]`} role="note">
             <div className="font-semibold text-ink">{t('opts.project.title')}</div>

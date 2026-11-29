@@ -1,13 +1,14 @@
 /* IPC chung: store cài đặt, hộp thoại chọn file/thư mục, lưu HTML/Markdown, mở thư mục, phiên bản app, log lỗi của renderer. */
 import { app, dialog, ipcMain, shell } from 'electron'
 import { stat, writeFile } from 'node:fs/promises'
-import { dirname, isAbsolute } from 'node:path'
+import { dirname, isAbsolute, join } from 'node:path'
 import { errorCode, errText } from '../../../domain/errors'
 import { safeFileName } from '../../../domain/excel/output'
 import { isOpenableDirectory } from '../../../domain/guards'
 import { isSecretStoreKey } from '../../outbound/llm/aiConfig'
 import { logError, readStore, updateStore } from '../../outbound/store'
 import { findProjectConfig } from '../../outbound/projectConfigFile'
+import { parseProjectConfig, PROJECT_CONFIG_FILE } from '../../../../shared/projectConfig'
 import { mt, setMainLang } from '../../../i18nMain'
 
 /** Giá trị lưu vào store tối đa (ký tự JSON): renderer bị chiếm quyền không làm phình store.json. */
@@ -193,6 +194,21 @@ export function registerSystemIpc(onLangChange: () => void): void {
     const found = await findProjectConfig(isFile ? dirname(target) : target)
     if (found) foundConfigs.add(found.path)
     return { ok: true, data: found }
+  })
+
+  /** Tạo x2m.json mẫu trong thư mục `dir` (không bao giờ ghi đè file có sẵn). Trả đường dẫn file. */
+  ipcMain.handle('config:create', async (_e, dir: unknown, text: unknown) => {
+    try {
+      if (typeof text !== 'string' || text.length > 64 * 1024 || !(await isOpenableDirectory(dir))) return { ok: false, error: 'E_BAD_REQUEST' }
+      if (parseProjectConfig(text).warnings.length > 0) return { ok: false, error: 'E_BAD_REQUEST' }
+      const path = join(dir as string, PROJECT_CONFIG_FILE)
+      await writeFile(path, text, { encoding: 'utf-8', flag: 'wx' }) // wx: có file rồi thì lỗi EEXIST
+      foundConfigs.add(path)
+      return { ok: true, data: path }
+    } catch (err) {
+      void logError('config:create', err)
+      return { ok: false, error: errorCode(err) }
+    }
   })
 
   /** Mở x2m.json bằng app mặc định: chỉ đường dẫn mà config:find đã trả (không mở được file bất kỳ). */

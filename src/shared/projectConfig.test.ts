@@ -76,3 +76,14 @@ describe('rules.itemColumns', () => {
     expect(r.warnings.join('\n')).toContain('rules.itemColumns.x')
   })
 })
+
+describe('starterProjectConfig', () => {
+  it('file mẫu đọc lại không cảnh báo và giữ tùy chọn convert (trừ range)', async () => {
+    const { starterProjectConfig } = await import('./projectConfig')
+    const { DEFAULT_OPTIONS } = await import('./types')
+    const r = parseProjectConfig(starterProjectConfig({ ...DEFAULT_OPTIONS, range: 'A1:C3', frontMatter: true }))
+    expect(r.warnings).toEqual([])
+    expect(r.config.convert.frontMatter).toBe(true)
+    expect(r.config.convert).toEqual({ frontMatter: true })
+  })
+})

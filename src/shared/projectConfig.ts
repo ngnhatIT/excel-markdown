@@ -48,6 +48,14 @@ export const EMPTY_RULES: ProjectRules = {
   itemColumns: emptyItemColumns(),
 }
 
+/** Nội dung x2m.json mẫu cho dự án mới: chỉ các tùy chọn convert khác mặc định (tùy chọn có trong file bị khóa, nên không khóa thừa)
+ * + các danh sách luật rỗng để điền. */
+export function starterProjectConfig(options: ConvertOptions): string {
+  const convert = Object.fromEntries(Object.entries(options).filter(([k, v]) => k !== 'range' && v !== DEFAULT_OPTIONS[k as keyof ConvertOptions]))
+  const rules = { ambiguousWords: [], screenIdLabels: [], transitionLabels: [], diffKeyColumns: [] }
+  return JSON.stringify({ convert, rules }, null, 2) + '\n'
+}
+
 /** Dạng so khớp của một mục luật (cũng là dạng lưu): NFKC + chữ thường + bỏ khoảng trắng hai đầu. */
 export const normRule = (s: string): string => s.normalize('NFKC').toLowerCase().trim()
 

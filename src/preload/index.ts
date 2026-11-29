@@ -116,6 +116,8 @@ contextBridge.exposeInMainWorld('api', {
   /** x2m.json áp dụng cho thư mục / file (tìm lên thư mục cha, dừng ở gốc repo); null nếu không có. */
   configFind: (target: string): Promise<FoundProjectConfig | null> =>
     unwrap(ipcRenderer.invoke('config:find', target) as Promise<ApiResult<FoundProjectConfig | null>>),
+  configCreate: (dir: string, text: string): Promise<string> =>
+    unwrap(ipcRenderer.invoke('config:create', dir, text) as Promise<ApiResult<string>>),
   configOpen: (path: string): Promise<void> =>
     unwrap(ipcRenderer.invoke('config:open', path) as Promise<ApiResult<null>>).then(() => undefined),
   /** Bản đồ thiết kế + 影響調査 của thư mục đã mở. */

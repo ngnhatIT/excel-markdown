@@ -5,6 +5,7 @@
 > output mặc định hoặc breaking change IPC. Mỗi release cập nhật file này.
 
 ## Chưa phát hành
+- **Tạo x2m.json mẫu** ngay trong cột Tùy chọn khi thư mục xuất chưa có (không bao giờ ghi đè file có sẵn; chỉ ghi các tùy chọn khác mặc định nên không khóa thừa), để mỗi dự án có luật riêng.
 - Xem trước: thanh thống kê thêm **ước lượng số token** (≈, CJK 1 token / ký tự, còn lại 1 / 4) để biết tài liệu có vừa ngữ cảnh AI không.
 - **Bản đồ thiết kế: nút Lưu JSON** xuất cả mô hình (màn hình, 遷移, bảng, tham chiếu, vấn đề) để script / công cụ khác dùng thẳng, không phải parse Markdown.
 - **Chuyển nhanh giữa nhiều dự án**: chế độ Đọc Markdown nhớ 8 thư mục tài liệu mở gần nhất, chọn trong ô trên thanh tiêu đề (hiện khi có từ 2 thư mục).

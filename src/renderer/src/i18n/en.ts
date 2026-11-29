@@ -188,6 +188,9 @@ export const en: Dict = {
   'opts.project.locked': 'Options set in this file are locked so the whole team gets the same output.',
   'opts.project.none': 'The file sets no convert options.',
   'opts.project.open': 'Open x2m.json',
+  'opts.project.create': 'Create x2m.json',
+  'opts.project.createHint': 'No x2m.json yet: create a starter project config in the output folder so the whole team shares options and detection rules.',
+  'toast.projectCreated': 'x2m.json created',
   'project.applied': 'Applying rules from x2m.json',
   'opts.note':
     'Auto-detects 基本設計 banners, 機能ID/画面ID/テーブルID metadata, sections, No/№/項番 tables, 2-level headers, horizontal/vertical merges, ※ notes under tables and cross-sheet formulas. Shortcuts: Ctrl+O add files, Ctrl+Enter convert.',

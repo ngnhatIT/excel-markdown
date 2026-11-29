@@ -61,6 +61,7 @@ export interface WindowApi {
   specIndex(root: string): Promise<SpecIndex>
   mockScreens(root: string): Promise<MockScreen[]>
   configFind(target: string): Promise<FoundProjectConfig | null>
+  configCreate(dir: string, text: string): Promise<string>
   configOpen(path: string): Promise<void>
   readMarkdown(path: string): Promise<string>
   aiGetConfig(): Promise<AiConfigInfo>
