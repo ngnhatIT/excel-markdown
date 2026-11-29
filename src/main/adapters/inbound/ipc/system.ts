@@ -1,6 +1,6 @@
 /* IPC chung: store cài đặt, hộp thoại chọn file/thư mục, lưu HTML/Markdown, mở thư mục, phiên bản app, log lỗi của renderer. */
 import { app, dialog, ipcMain, shell } from 'electron'
-import { stat, writeFile } from 'node:fs/promises'
+import { readFile, stat, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join } from 'node:path'
 import { errorCode, errText } from '../../../domain/errors'
 import { safeFileName } from '../../../domain/excel/output'
@@ -91,6 +91,19 @@ export function registerSystemIpc(onLangChange: () => void): void {
       return { ok: true, data: file ?? null }
     } catch (err) {
       return { ok: false, error: errText(err) }
+    }
+  })
+
+  /** Chọn schema.json (tbls) để so với テーブル定義: trả văn bản, null nếu hủy. File > 20 MB bị từ chối. */
+  ipcMain.handle('dialog:openSchemaJson', async () => {
+    try {
+      const [file] = await pickPaths({ title: mt('dialog.openSchema'), properties: ['openFile'], filters: [{ name: 'JSON', extensions: ['json'] }] })
+      if (!file) return { ok: true, data: null }
+      if ((await stat(file)).size > 20 * 1024 * 1024) return { ok: false, error: 'E_EXPORT_TOO_LARGE' }
+      return { ok: true, data: await readFile(file, 'utf-8') }
+    } catch (err) {
+      void logError('dialog:openSchemaJson', err)
+      return { ok: false, error: errorCode(err) }
     }
   })
 

@@ -44,6 +44,8 @@ contextBridge.exposeInMainWorld('api', {
     unwrap(ipcRenderer.invoke('dialog:openExcelFiles') as Promise<ApiResult<string[]>>),
   openMarkdownFiles: (): Promise<string[]> =>
     unwrap(ipcRenderer.invoke('dialog:openMarkdownFiles') as Promise<ApiResult<string[]>>),
+  openSchemaJson: (): Promise<string | null> =>
+    unwrap(ipcRenderer.invoke('dialog:openSchemaJson') as Promise<ApiResult<string | null>>),
   openCompareFile: (): Promise<string | null> =>
     unwrap(ipcRenderer.invoke('dialog:openCompareFile') as Promise<ApiResult<string | null>>),
   /** Nội dung Markdown của file để so sánh (Excel được convert trong worker riêng). */

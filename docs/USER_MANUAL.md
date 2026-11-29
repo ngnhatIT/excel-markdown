@@ -123,7 +123,7 @@ npm run dev
 
 Tùy chỉnh: nút răng cưa ở đáy thanh trái chọn **màu nhấn** (5 màu) và **cỡ giao diện** (90–125%); đổi nền sáng / tối bằng nút mặt trăng ngay dưới.
 Chế độ Đọc Markdown nhớ 8 thư mục mở gần nhất, đổi nhanh bằng ô chọn cạnh tên chế độ (hiện khi có từ 2 thư mục). Thanh thống kê xem trước ghi cả số token ước lượng.
-Bản đồ thiết kế có nút **Lưu JSON** xuất toàn bộ mô hình (màn hình, 遷移, bảng, tham chiếu, vấn đề) cho script / công cụ khác.
+Bản đồ thiết kế có nút **So với DB** (chọn `schema.json` từ `tbls out -t json`, báo bảng / cột / kiểu / NULL lệch giữa tài liệu và DB thật) và nút **Lưu JSON** xuất toàn bộ mô hình (màn hình, 遷移, bảng, tham chiếu, vấn đề) cho script / công cụ khác.
 
 ```
 ┌──────┬──────────────────────────────────────────────────────────────────────┐

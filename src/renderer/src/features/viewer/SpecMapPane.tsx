@@ -19,6 +19,7 @@ import { renderMermaidIn } from '../../lib/mermaid'
 import { SpecGuide } from './SpecGuide'
 import { SpecQa } from './SpecQa'
 import { SpecCompleteness } from './SpecCompleteness'
+import { compareWithDb, dbDiffMarkdown } from '../../../../shared/dbCompare'
 import { ExportBar } from '../../components/ExportBar'
 import { MockDialog } from '../../components/MockDialog'
 import type { MockScreen } from '../../../../shared/mockScreen'
@@ -151,6 +152,17 @@ export function SpecMapPane({ root, onOpen, onClose }: Props): React.ReactElemen
   const suggest = useMemo(() => (index ? suggestGlossary(index) : []), [index])
   const columns = useMemo(() => index?.tables.reduce((n, d) => n + d.columns.length, 0) ?? 0, [index])
   const errors = index?.issues.filter((i) => i.severity === 'error').length ?? 0
+  const [dbReport, setDbReport] = useState<string | null>(null)
+  const compareDb = async (): Promise<void> => {
+    if (!index) return
+    try {
+      const text = await window.api.openSchemaJson()
+      if (text === null) return
+      setDbReport(dbDiffMarkdown(compareWithDb(index.tables, text)))
+    } catch (err) {
+      toast(err instanceof SyntaxError || (err as Error).message === 'E_BAD_SCHEMA' ? t('sm.db.bad') : errMsg(err), 'err')
+    }
+  }
   const saveModel = async (): Promise<void> => {
     if (!index) return
     try {
@@ -275,6 +287,11 @@ export function SpecMapPane({ root, onOpen, onClose }: Props): React.ReactElemen
           </span>
         )}
         <span className="ml-auto flex shrink-0 items-center gap-1">
+          {index && index.tables.length > 0 && (
+            <button className={cx('x2m-specmap-db', btnGhost, btnSm)} onClick={() => void compareDb()} title={t('sm.db.title')}>
+              {t('sm.db.button')}
+            </button>
+          )}
           {index && !empty && (
             <button className={cx('x2m-specmap-json', btnGhost, btnSm)} onClick={() => void saveModel()} title={t('sm.json.title')}>
               {t('sm.json.save')}
@@ -307,6 +324,22 @@ export function SpecMapPane({ root, onOpen, onClose }: Props): React.ReactElemen
       )}
 
       <div className="x2m-specmap-body min-h-0 flex-1 overflow-auto" role="tabpanel" aria-label={t(`sm.tab.${tab}`)}>
+        {dbReport !== null && (
+          <section className="x2m-specmap-dbreport border-b border-line bg-soft p-4" aria-label={t('sm.db.heading')}>
+            <div className="mb-2 flex items-center gap-2">
+              <h2 className="m-0 text-[13px] font-semibold text-ink">{t('sm.db.heading')}</h2>
+              <ExportBar md={() => dbReport} tsv={() => dbReport} name="db-diff" label={t('sm.db.heading')} />
+              <button className={cx(btnGhost, btnSm)} onClick={() => setDbReport(null)}>
+                {t('sm.db.close')}
+              </button>
+            </div>
+            {dbReport.includes('差分なし') ? (
+              <p className="m-0 text-xs text-success">{t('sm.db.none')}</p>
+            ) : (
+              <pre className="m-0 max-h-72 overflow-auto whitespace-pre-wrap rounded-md border border-line-subtle bg-[var(--code-bg)] p-3 font-mono text-xs">{dbReport}</pre>
+            )}
+          </section>
+        )}
         {error ? (
           <div className="x2m-error m-4 rounded-lg border border-danger/30 bg-danger-soft p-4 text-sm text-danger">{error}</div>
         ) : !index ? (

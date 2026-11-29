@@ -34,6 +34,7 @@ export interface WindowApi {
   storeSet(key: string, value: unknown): Promise<void>
   openExcelFiles(): Promise<string[]>
   openMarkdownFiles(): Promise<string[]>
+  openSchemaJson(): Promise<string | null>
   openCompareFile(): Promise<string | null>
   compareRead(path: string): Promise<string>
   openDirectory(): Promise<string | null>
