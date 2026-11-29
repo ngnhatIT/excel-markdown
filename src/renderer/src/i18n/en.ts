@@ -200,7 +200,7 @@ export const en: Dict = {
   'preview.tab.split': 'Split',
   'preview.tab.splitTitle': 'Show Markdown source and rendered view side by side',
   'preview.tab.source': 'Markdown source',
-  'preview.stats': '{lines} lines · {tables} tables · {chars} chars',
+  'preview.stats': '{lines} lines · {tables} tables · {chars} chars · ≈{tokens} tokens',
   'preview.resetZoom': 'Reset zoom (Ctrl+0)',
   'preview.wrapOnTitle': 'Wrapping long table cells (click to keep one line)',
   'preview.wrapOffTitle': 'Keeping cells on one line (click to wrap long cells)',

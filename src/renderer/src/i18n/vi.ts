@@ -200,7 +200,7 @@ export const vi = {
   'preview.tab.split': 'Song song',
   'preview.tab.splitTitle': 'Xem song song Mã Markdown và Bản hiển thị',
   'preview.tab.source': 'Mã Markdown',
-  'preview.stats': '{lines} dòng · {tables} bảng · {chars} ký tự',
+  'preview.stats': '{lines} dòng · {tables} bảng · {chars} ký tự · ≈{tokens} token',
   'preview.resetZoom': 'Khôi phục cỡ chữ (Ctrl+0)',
   'preview.wrapOnTitle': 'Đang tự xuống dòng trong ô bảng dài (bấm để giữ 1 dòng ngang)',
   'preview.wrapOffTitle': 'Đang giữ 1 dòng ngang (bấm để tự xuống dòng ô dài)',

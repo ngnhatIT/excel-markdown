@@ -200,7 +200,7 @@ export const ja: Dict = {
   'preview.tab.split': '並べて表示',
   'preview.tab.splitTitle': 'Markdown ソースと表示結果を並べて表示',
   'preview.tab.source': 'Markdown ソース',
-  'preview.stats': '{lines} 行 · 表 {tables} · {chars} 文字',
+  'preview.stats': '{lines} 行 · 表 {tables} · {chars} 文字 · ≈{tokens} トークン',
   'preview.resetZoom': '文字サイズを戻す（Ctrl+0）',
   'preview.wrapOnTitle': '長いセルを折り返し中（クリックで 1 行表示）',
   'preview.wrapOffTitle': '1 行で表示中（クリックで長いセルを折り返し）',

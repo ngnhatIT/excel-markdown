@@ -1,3 +1,4 @@
+import { estimateTokens } from '../../../shared/estimateTokens'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { marked } from 'marked'
 import { buildGuideHtml, guideFileStem } from '../../../shared/guideHtml'
@@ -414,7 +415,7 @@ export function PreviewPane({
   const stats = useMemo(() => {
     if (!md) return null
     const tables = (md.match(/^\|[-| :]+\|$/gm) || []).length
-    return { lines: md.split('\n').length, chars: md.length, tables }
+    return { lines: md.split('\n').length, chars: md.length, tables, tokens: estimateTokens(md) }
   }, [md])
 
   const copy = useCallback(async () => {
@@ -467,7 +468,7 @@ export function PreviewPane({
           {title ? (
             <span className="x2m-meta-stats dim mr-auto min-w-[14rem] flex-[1_1_14rem] truncate pl-1 text-dim" title={title}>
               <strong className="x2m-meta-title font-semibold text-ink">{title}</strong>
-              {stats ? ` · ${t('preview.stats', { lines: stats.lines, tables: stats.tables, chars: stats.chars.toLocaleString(LOCALES[lang]) })}` : ''}
+              {stats ? ` · ${t('preview.stats', { lines: stats.lines, tables: stats.tables, chars: stats.chars.toLocaleString(LOCALES[lang]), tokens: stats.tokens.toLocaleString(LOCALES[lang]) })}` : ''}
             </span>
           ) : (
             <span className="dim text-dim">{noSelectionText ?? t('preview.noSheet')}</span>
