@@ -226,6 +226,9 @@ export const vi = {
   'preview.copyMdTitle': 'Copy riêng bảng này dạng Markdown',
   'preview.sourceHead': 'Mã nguồn Markdown',
   'preview.renderedHead': 'Bản hiển thị',
+  'preview.copyCode': 'Copy đoạn code',
+  'preview.codeBlock': 'đoạn code',
+  'preview.toTop': 'Về đầu',
   'preview.showMore': 'Hiện thêm {n} dòng',
 
   'viewer.paste': 'Dán từ clipboard',

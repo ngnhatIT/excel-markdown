@@ -226,6 +226,9 @@ export const en: Dict = {
   'preview.copyMdTitle': 'Copy just this table as Markdown',
   'preview.sourceHead': 'Markdown source',
   'preview.renderedHead': 'Rendered',
+  'preview.copyCode': 'Copy code',
+  'preview.codeBlock': 'code',
+  'preview.toTop': 'Back to top',
   'preview.showMore': 'Show {n} more lines',
 
   'viewer.paste': 'Pasted from clipboard',

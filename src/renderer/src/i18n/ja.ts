@@ -226,6 +226,9 @@ export const ja: Dict = {
   'preview.copyMdTitle': 'この表だけを Markdown でコピー',
   'preview.sourceHead': 'Markdown ソース',
   'preview.renderedHead': '表示結果',
+  'preview.copyCode': 'コードをコピー',
+  'preview.codeBlock': 'コード',
+  'preview.toTop': '先頭へ',
   'preview.showMore': 'さらに {n} 行を表示',
 
   'viewer.paste': 'クリップボードから貼り付け',

@@ -34,6 +34,34 @@ function subscribeTheme(cb: () => void): () => void {
 }
 const readTheme = (): string => document.documentElement.dataset.theme ?? 'dark'
 
+/** Lựa chọn hiển thị nhớ giữa các lần mở (localStorage bị chặn thì dùng mặc định). */
+function usePref<T extends string | boolean>(key: string, init: T, ok: (v: unknown) => v is T): [T, React.Dispatch<React.SetStateAction<T>>] {
+  const [v, setV] = useState<T>(() => {
+    try {
+      const raw = localStorage.getItem(key)
+      const parsed: unknown = raw === null ? init : JSON.parse(raw)
+      return ok(parsed) ? parsed : init
+    } catch {
+      return init
+    }
+  })
+  useEffect(() => {
+    try {
+      localStorage.setItem(key, JSON.stringify(v))
+    } catch {
+      /* bỏ qua */
+    }
+  }, [key, v])
+  return [v, setV]
+}
+const isBool = (v: unknown): v is boolean => typeof v === 'boolean'
+type Tab = 'rendered' | 'split' | 'source'
+const isTab = (v: unknown): v is Tab => v === 'rendered' || v === 'split' || v === 'source'
+
+/** Icon chép của nút trên khối code (chèn bằng DOM vì bản render là innerHTML) */
+const COPY_SVG =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>'
+
 interface OutlineItem {
   kind: 'heading' | 'table'
   label: string
@@ -288,11 +316,16 @@ export function PreviewPane({
 }: Props): React.ReactElement {
   const t = useT()
   const lang = useLang()
-  const [tab, setTab] = useState<'rendered' | 'split' | 'source'>('rendered')
+  const [tab, setTab] = usePref<Tab>('x2m.preview.tab', 'rendered', isTab)
   const [expanded, setExpanded] = useState(false)
-  const [wrapTables, setWrapTables] = useState(true)
-  const [showOutline, setShowOutline] = useState(true)
+  const [wrapTables, setWrapTables] = usePref('x2m.preview.wrap', true, isBool)
+  const [showOutline, setShowOutline] = usePref('x2m.preview.outline', true, isBool)
   const previewRef = useRef<HTMLDivElement | null>(null)
+  const outlineBarRef = useRef<HTMLDivElement | null>(null)
+  const progressRef = useRef<HTMLSpanElement | null>(null)
+  /** Mục lục đang đọc (chỉ số trong `outline`), -1 = trước mục đầu tiên */
+  const [activeIdx, setActiveIdx] = useState(-1)
+  const [showTop, setShowTop] = useState(false)
 
   // Đổi file mới thu gọn lại; cùng file được tải lại (đổi md) thì giữ "Hiện thêm" để không mất vị trí cuộn
   useEffect(() => {
@@ -428,6 +461,81 @@ export function PreviewPane({
     requestAnimationFrame(() => jumpToItem(item))
   }, [display.truncated, jumpToItem])
 
+  // Vị trí đọc (tab Đọc): mục lục sáng theo mục đang xem, thước tiến độ, nút về đầu.
+  // So tọa độ màn hình của phần tử với khung cuộn (đúng cả khi zoom); chỉ đặt state khi giá trị đổi.
+  useEffect(() => {
+    const c = previewRef.current
+    const body = c?.querySelector('.md-body')
+    if (!c || !body || tab !== 'rendered' || loading) {
+      setActiveIdx(-1)
+      setShowTop(false)
+      return
+    }
+    const hs = body.querySelectorAll('h1, h2, h3, h4')
+    const ts = body.querySelectorAll('table')
+    const els = outline.map((it) => (it.kind === 'heading' ? hs : ts)[it.domIndex] as Element | undefined)
+    let raf = 0
+    const update = (): void => {
+      raf = 0
+      const line = c.getBoundingClientRect().top + 72
+      let idx = -1
+      for (let i = 0; i < els.length; i++) {
+        const top = els[i]?.getBoundingClientRect().top
+        if (top === undefined) continue
+        if (top > line) break
+        idx = i
+      }
+      setActiveIdx(idx)
+      setShowTop(c.scrollTop > c.clientHeight)
+      const max = c.scrollHeight - c.clientHeight
+      const bar = progressRef.current
+      if (bar) {
+        bar.style.transform = `scaleX(${max > 0 ? Math.min(1, c.scrollTop / max) : 0})`
+        // Tài liệu vừa một màn hình: không có gì để đo
+        bar.parentElement!.style.visibility = max > 8 ? '' : 'hidden'
+      }
+    }
+    const onScroll = (): void => {
+      if (!raf) raf = requestAnimationFrame(update)
+    }
+    update()
+    c.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      cancelAnimationFrame(raf)
+      c.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [html, tab, loading, outline, display.truncated])
+
+  // Giữ chip đang đọc trong tầm nhìn của thanh mục lục (chỉ cuộn ngang thanh, không đụng khung ngoài)
+  useEffect(() => {
+    const bar = outlineBarRef.current
+    const chip = bar?.querySelector<HTMLElement>(`[data-idx="${activeIdx}"]`)
+    if (!bar || !chip) return
+    const b = bar.getBoundingClientRect()
+    const r = chip.getBoundingClientRect()
+    if (r.left < b.left + 16) bar.scrollLeft -= b.left + 16 - r.left
+    else if (r.right > b.right - 16) bar.scrollLeft += r.right - (b.right - 16)
+  }, [activeIdx])
+
+  // Nút chép trên mỗi khối code (bỏ khối mermaid: sẽ được thay bằng sơ đồ). Chỉ icon, không chữ:
+  // không lọt vào tìm kiếm / chọn chữ để dịch.
+  useEffect(() => {
+    const root = previewRef.current
+    if (!root || loading) return
+    for (const pre of root.querySelectorAll('.md-body pre')) {
+      if (pre.querySelector(':scope > .x2m-code-copy, code.language-mermaid')) continue
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.className = 'x2m-code-copy'
+      b.title = tr('preview.copyCode')
+      b.setAttribute('aria-label', tr('preview.copyCode'))
+      b.innerHTML = COPY_SVG
+      pre.append(b)
+    }
+  }, [html, tab, loading, lang])
+
   const copyTableData = useCallback(async (text: string, label: string) => {
     const ok = await copyText(text)
     toast(ok ? tr('toast.copied', { label }) : tr('common.copyFailed'), ok ? 'ok' : 'err')
@@ -457,6 +565,18 @@ export function PreviewPane({
 
   const clickBody = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
+      const codeBtn = (e.target as HTMLElement).closest('.x2m-code-copy')
+      if (codeBtn) {
+        const code = codeBtn.parentElement?.querySelector('code')?.textContent ?? ''
+        void copyText(code).then((ok) => {
+          toast(ok ? tr('toast.copied', { label: tr('preview.codeBlock') }) : tr('common.copyFailed'), ok ? 'ok' : 'err')
+          if (ok) {
+            codeBtn.classList.add('is-done')
+            setTimeout(() => codeBtn.classList.remove('is-done'), 1200)
+          }
+        })
+        return
+      }
       if (!onLinkClick) return
       const a = (e.target as HTMLElement).closest('a')
       const href = a?.getAttribute('href')
@@ -580,12 +700,17 @@ export function PreviewPane({
       </div>
 
       {showOutline && hasOutlineBar && tab !== 'source' && !loading && !error && md && (
-        <div className="x2m-outline-bar border-b border-line-subtle px-3 py-2 overflow-x-auto [scrollbar-width:none] [mask-image:linear-gradient(90deg,transparent,#000_14px,#000_calc(100%-14px),transparent)]" role="navigation" aria-label={t('preview.outlineAria')}>
+        <div ref={outlineBarRef} className="x2m-outline-bar border-b border-line-subtle px-3 py-2 overflow-x-auto [scrollbar-width:none] [mask-image:linear-gradient(90deg,transparent,#000_14px,#000_calc(100%-14px),transparent)]" role="navigation" aria-label={t('preview.outlineAria')}>
           <div className="x2m-outline-items flex w-max items-center gap-1.5">
             {outline.map((item, idx) => (
-              <div key={idx} className={cn('x2m-outline-chip group glass-chip inline-flex shrink-0 items-center overflow-hidden whitespace-nowrap rounded-md text-xs', item.kind === 'table' && 'is-table')}>
+              <div
+                key={idx}
+                data-idx={idx}
+                className={cn('x2m-outline-chip group glass-chip inline-flex shrink-0 items-center overflow-hidden whitespace-nowrap rounded-md text-xs', item.kind === 'table' && 'is-table', idx === activeIdx && 'is-active')}
+              >
                 <button
                   className="x2m-outline-jump inline-flex items-center gap-1 px-2.5 py-1 text-dim transition-colors hover:bg-hover hover:text-ink"
+                  aria-current={idx === activeIdx ? 'location' : undefined}
                   onClick={() => jumpToItem(item)}
                   title={
                     item.kind === 'table'
@@ -647,6 +772,12 @@ export function PreviewPane({
         </div>
       )}
 
+      {tab === 'rendered' && md && !loading && !error && !display.truncated && (
+        <div className="x2m-read-ruler" aria-hidden="true">
+          <span ref={progressRef} />
+        </div>
+      )}
+
       <div
         ref={previewRef}
         className={cn('x2m-preview relative flex-1 overflow-auto p-6', tab === 'split' && 'is-split !p-4')}
@@ -696,10 +827,24 @@ export function PreviewPane({
           </div>
         ) : (
           <div
-            className={cn('md-body mx-auto', fullWidth && 'full !max-w-none', wrapTables && 'wrap-cells')}
+            className={cn('md-body mx-auto', fullWidth && 'full', wrapTables && 'wrap-cells')}
             onClick={clickBody}
             dangerouslySetInnerHTML={{ __html: html }}
           />
+        )}
+        {tab === 'rendered' && showTop && (
+          <div className="x2m-to-top pointer-events-none sticky bottom-0 left-0 flex h-0 items-end justify-end">
+            <button
+              className="pointer-events-auto mb-1 shrink-0 whitespace-nowrap rounded-md border border-line bg-[var(--sheet)] px-2.5 py-1.5 text-xs text-dim shadow-pop hover:text-ink"
+              onClick={() => {
+                cancelAnimationFrame(scrollAnim)
+                previewRef.current?.scrollTo({ top: 0 })
+              }}
+              title={t('preview.toTop')}
+            >
+              <span aria-hidden="true">↑</span> {t('preview.toTop')}
+            </button>
+          </div>
         )}
       </div>
       {display.truncated && (
