@@ -70,8 +70,17 @@ export const EMPTY_RULES: ProjectRules = {
 export function starterProjectConfig(options: ConvertOptions): string {
   const convert = Object.fromEntries(Object.entries(options).filter(([k, v]) => k !== 'range' && v !== DEFAULT_OPTIONS[k as keyof ConvertOptions]))
   // labels / tableColumns ghi sẵn mọi vai trò (mảng rỗng) để người dùng thấy khóa hợp lệ mà không phải tra tài liệu
-  const rules = { ambiguousWords: [], screenIdLabels: [], transitionLabels: [], diffKeyColumns: [], labels: emptyOf(LABEL_KEYS), tableColumns: emptyOf(TABLE_KEYS) }
+  const rules = {
+    ambiguousWords: [], screenIdLabels: [], transitionLabels: [], diffKeyColumns: [],
+    crudVerbs: { C: [], R: [], U: [], D: [] }, itemColumns: emptyItemColumns(), labels: emptyOf(LABEL_KEYS), tableColumns: emptyOf(TABLE_KEYS),
+  }
   return JSON.stringify({ convert, rules }, null, 2) + '\n'
+}
+
+/** Nhãn meta của dự án (rules.screenIdLabels / transitionLabels / labels) để converter nhận ô `nhãn | giá trị` thành dòng meta. */
+export function projectMetaLabels(rules: ProjectRules): string[] {
+  const { columnName: _n, columnLogical: _l, columnSource: _s, ...meta } = rules.labels // cột trong bảng, không phải nhãn meta
+  return [...new Set([...rules.screenIdLabels, ...rules.transitionLabels, ...Object.values(meta).flat()])]
 }
 
 /** Dạng so khớp của một mục luật (cũng là dạng lưu): NFKC + chữ thường + bỏ khoảng trắng hai đầu. */
@@ -80,7 +89,7 @@ export const normRule = (s: string): string => s.normalize('NFKC').toLowerCase()
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 
 /** Giá trị hợp lệ của từng khóa convert; `range` không cho phép (vùng ô là theo từng file). */
-const CONVERT_CHECK: { [K in Exclude<keyof ConvertOptions, 'range'>]-?: (v: unknown) => boolean } = {
+const CONVERT_CHECK: { [K in Exclude<keyof ConvertOptions, 'range' | 'metaLabels'>]-?: (v: unknown) => boolean } = {
   includeSheetTitle: (v) => typeof v === 'boolean',
   skipDelSheets: (v) => typeof v === 'boolean',
   skipEmptySheets: (v) => typeof v === 'boolean',
@@ -92,6 +101,7 @@ const CONVERT_CHECK: { [K in Exclude<keyof ConvertOptions, 'range'>]-?: (v: unkn
   chunkRows: (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 100_000,
   verticalMerge: (v) => v === 'repeat' || v === 'empty' || v === 'ditto',
   alignTables: (v) => typeof v === 'boolean',
+  markerLang: (v) => v === 'ja' || v === 'en' || v === 'vi',
 }
 
 function parseList(v: unknown, where: string, warnings: string[]): string[] {

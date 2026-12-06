@@ -214,7 +214,7 @@ export function buildMockScreens(docs: SpecDoc[], project?: SpecProject): MockSc
             label,
             ...classify(label, get('kind'), get('type'), maxLength),
             // Không có cột 必須 thì đọc từ 備考 / チェック (「必須」, không tính 非必須 / 不要)
-            required: cols.has('required') ? isYes(get('required')) : /(?<![非不])必須|required/i.test(`${get('note')} ${get('check')}`),
+            required: cols.has('required') ? isYes(get('required')) : /(?<![非不])必須|required|bắt buộc/i.test(`${get('note')} ${get('check')}`) && !/任意|optional|not required|không bắt buộc/i.test(get('note')),
             maxLength,
             value: isBlank(def) ? '' : def,
             note: [get('check'), get('note')].filter((v) => v && !isBlank(v)).join(' / '),
@@ -254,7 +254,7 @@ export function buildMockScreens(docs: SpecDoc[], project?: SpecProject): MockSc
     // Nút có nhãn khớp 画面遷移 (vd 「詳細」ボタン ↔ 遷移「詳細」) -> bấm được sang màn hình đó
     for (const it of items) {
       if (it.control !== 'button') continue
-      const base = norm(it.label.replace(/ボタン|button/gi, ''))
+      const base = norm(it.label.replace(/ボタン|button|^nút\s*/gi, ''))
       const hit = deduped.find((t) => t.to >= 0 && base && t.label && (norm(t.label).includes(base) || base.includes(norm(t.label))))
       if (hit) it.goto = hit.to
     }
@@ -302,7 +302,7 @@ const buttonHtml = (it: MockItem): string =>
     : `<button type="button" class="x2m-mock-btn">${esc(it.label)}</button>`
 
 /** HTML của một màn hình (phần <section>), dùng trong trang xuất ra và bản xem trong app. */
-export function mockScreenHtml(s: MockScreen, i: number, lang: MockLang = 'ja'): string {
+export function mockScreenHtml(s: MockScreen, i: number, lang: MockLang = mockLang([s])): string {
   const tx = TEXT[lang]
   const fields = s.items.filter((it) => it.control !== 'button')
   const buttons = s.items.filter((it) => it.control === 'button')

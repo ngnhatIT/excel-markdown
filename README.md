@@ -245,6 +245,11 @@ không gửi file đi đâu. Nút ⇄ đổi chỗ cũ / mới, ⟳ đọc lại
 Đặt file `x2m.json` trong thư mục tài liệu (thường ở gốc repo, đưa vào Git cùng tài liệu) để cả đội convert ra cùng
 kết quả và dùng chung luật nhận diện của dự án. Không có file thì app chạy như cũ.
 
+App dùng cho mọi dự án, không riêng dự án Nhật: nhãn có sẵn gồm tiếng Nhật, tiếng Anh, tiếng Việt (`画面ID` / `Screen ID` /
+`Mã màn hình`...), báo cáo và chú thích sinh ra theo ngôn ngữ của tài liệu. Mẫu tài liệu dùng nhãn khác thì khai trong
+`rules` (ví dụ dự án tiếng Anh: `"screenIdLabels": ["Page Code"]`, `"labels": { "screenName": ["Page Title"] }`); converter
+cũng dùng các nhãn này để biến ô `nhãn | giá trị` trong Excel thành dòng meta.
+
 ```json
 {
   "convert": { "frontMatter": true, "chunkRows": 50, "verticalMerge": "repeat" },

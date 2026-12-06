@@ -10,7 +10,7 @@ import {
   type OutputMode,
 } from '../../shared/types'
 import { hrefHash, imageUrl, resolveRelative } from '../../shared/mdView'
-import { starterProjectConfig, type FoundProjectConfig } from '../../shared/projectConfig'
+import { projectMetaLabels, starterProjectConfig, type FoundProjectConfig } from '../../shared/projectConfig'
 import { errMsg } from './lib/api'
 import { baseName, copyText, toast } from './lib/utils'
 import { iconBtn } from './lib/ui'
@@ -34,7 +34,7 @@ import { useCompare } from './features/compare/useCompare'
 import { usePreview } from './features/excel2md/usePreview'
 import { useShortcuts } from './hooks/useShortcuts'
 import { isAccent, normScale, type Accent } from './lib/appearance'
-import { detectLang, isLang, setLang, t as tr, useT, type Lang } from './i18n'
+import { detectLang, getLang, isLang, setLang, t as tr, useT, type Lang } from './i18n'
 
 /** Cửa sổ hẹp hơn thì cột phải tự thu gọn (px) */
 const NARROW_WINDOW = 1200
@@ -69,9 +69,12 @@ const safeDecode = (s: string): string => {
 const homeFile = (files: string[]): string =>
   files.filter((f) => /(^|[\\/])(readme|index)\.md$/i.test(f)).sort((x, y) => x.length - y.length)[0] ?? files[0]
 
+/** Người dùng mới / bấm Mặc định: nhãn 〔…〕 theo ngôn ngữ giao diện; tùy chọn đã lưu từ bản cũ (không có markerLang) giữ 'ja' như trước */
+const freshOptions = (): ConvertOptions => ({ ...DEFAULT_OPTIONS, markerLang: getLang() })
+
 export default function App(): React.ReactElement {
   const t = useT()
-  const [options, setOptions] = useState<ConvertOptions>(DEFAULT_OPTIONS)
+  const [options, setOptions] = useState<ConvertOptions>(freshOptions)
   const [outputMode, setOutputMode] = useState<OutputMode>('per-sheet')
   const [outDir, setOutDir] = useState<string>('')
   /** x2m.json của thư mục xuất: tùy chọn trong file đè lên tùy chọn của người dùng (không ghi vào store) */
@@ -90,7 +93,10 @@ export default function App(): React.ReactElement {
   }, [outDir])
   /** x2m.json của thư mục đang đọc (Đọc Markdown): luật dự án cho Mock / テスト観点表 của file đang xem */
   const [viewerProject, setViewerProject] = useState<SpecProject | undefined>(undefined)
-  const effectiveOptions = useMemo(() => (projectCfg ? { ...options, ...projectCfg.config.convert } : options), [options, projectCfg])
+  const effectiveOptions = useMemo(
+    () => (projectCfg ? { ...options, ...projectCfg.config.convert, metaLabels: projectMetaLabels(projectCfg.config.rules) } : options),
+    [options, projectCfg]
+  )
   const [recentDirs, setRecentDirs] = useState<string[]>([])
   const [theme, setTheme] = useState<'dark' | 'light'>(systemTheme)
   const [projects, setProjects] = useState<string[]>([])
@@ -550,8 +556,9 @@ export default function App(): React.ReactElement {
   }, [persist])
 
   const resetOptions = useCallback(() => {
-    setOptions(DEFAULT_OPTIONS)
-    persist('options', DEFAULT_OPTIONS)
+    const fresh = freshOptions()
+    setOptions(fresh)
+    persist('options', fresh)
     setOutputMode('per-sheet')
     persist('outputMode', 'per-sheet')
     toast(tr('toast.optionsReset'), 'ok')

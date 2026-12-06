@@ -1,6 +1,7 @@
 /* Bộ phân tích cấu trúc tài liệu Markdown & Nén không mất dữ liệu (Lossless Prompt Compression)
  * phục vụ Trợ lý AI (Gemini RAG). Giữ nguyên 100% nội dung bảng, lịch sử 版数 và ghi chú ※.
  */
+import { DOC_KIND_LABELS, normLabel } from '../../../shared/specCore'
 
 export interface RagSection {
   id: string
@@ -136,9 +137,9 @@ export function parseMarkdownForRag(
   const outline: string[] = []
 
   for (const line of lines) {
-    if (line.startsWith('> 基本設計：')) {
-      const docTitle = line.slice('> 基本設計：'.length).trim()
-      addMeta(docTitle)
+    const banner = /^> ([^：]{1,40})：(.+)$/.exec(line)
+    if (banner && DOC_KIND_LABELS.has(normLabel(banner[1]))) {
+      addMeta(banner[2].trim())
     } else if (line.startsWith('- **')) {
       const m = /^-\s+\*\*([^*]+)\*\*:\s*(.+)$/.exec(line)
       if (m) {

@@ -1,5 +1,6 @@
 import type { ConvertOptions, OutputMode, VerticalMergeMode } from '../../../../shared/types'
 import type { FoundProjectConfig } from '../../../../shared/projectConfig'
+import { MARKER_LANGS, MARKERS } from '../../../../shared/markers'
 import { cn } from '../../lib/utils'
 import { SidePanel } from '../../components/SidePanel'
 import { btn, btnGhost, btnSm, cx, input } from '../../lib/ui'
@@ -53,6 +54,7 @@ export function OptionsPanel({
   const locked = new Set(Object.keys(projectConfig?.config.convert ?? {}))
   const lock = (k: keyof ConvertOptions): boolean => locked.has(k)
   const vMerge: VerticalMergeMode = options.verticalMerge ?? 'repeat'
+  const markerLang = options.markerLang ?? 'ja'
   const alignTables = options.alignTables === true
 
   // Hai mục đích khác nhau thật sự: người đọc (mặc định) và AI / RAG. Tổ hợp khác = tùy chỉnh
@@ -270,6 +272,25 @@ export function OptionsPanel({
             >
               {t('opts.vmerge.ditto')}
             </button>
+          </div>
+        </div>
+
+        <div className={`x2m-opt-group ${optGroup}`}>
+          <div className="x2m-opt-label text-[12.5px] font-semibold tracking-[-0.005em] text-ink">{t('opts.markerLang')}</div>
+          <div className={`x2m-seg-group ${segGroup}`} role="radiogroup" aria-label={t('opts.markerLangTitle')} title={t('opts.markerLangTitle')}>
+            {MARKER_LANGS.map((l) => (
+              <button
+                key={l}
+                type="button"
+                role="radio"
+                aria-checked={markerLang === l}
+                disabled={lock('markerLang')}
+                className={cn('x2m-seg-btn', segBtn, segState(markerLang === l), markerLang === l && 'active')}
+                onClick={() => onSetOption('markerLang', l)}
+              >
+                {MARKERS[l].shape}
+              </button>
+            ))}
           </div>
         </div>
 

@@ -2,7 +2,7 @@
 import type { SpecProject } from '../../../shared/specIndex'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { buildTestDesign, TEST_LANGS, TEST_MAX_ROWS, testDesignHeader, testDesignMarkdown, testDesignTsv, type TestLang } from '../../../shared/testDesign'
+import { buildTestDesign, testDesignLang, TEST_LANGS, TEST_MAX_ROWS, testDesignHeader, testDesignMarkdown, testDesignTitle, testDesignTsv, type TestLang } from '../../../shared/testDesign'
 import { guideFileStem } from '../../../shared/guideHtml'
 import { errMsg } from '../lib/api'
 import { toast } from '../lib/utils'
@@ -20,7 +20,7 @@ const focusNoScroll = (el: HTMLButtonElement | null): void => el?.focus({ preven
 export function TestDesignDialog({ md, title, project, onClose, onCopy }: { md: string; title: string | null; project?: SpecProject; onClose: () => void; onCopy: (text: string, label: string) => void }): React.ReactElement {
   const t = useT()
   const ref = useRef<HTMLDivElement | null>(null)
-  const [lang, setLang] = useState<TestLang>('ja')
+  const [lang, setLang] = useState<TestLang>(() => testDesignLang(md))
   const design = useMemo(() => buildTestDesign(md, { source: title ?? '', lang, project }), [md, title, lang, project])
   const shown = design.rows.slice(0, SHOW_MAX)
 
@@ -53,7 +53,7 @@ export function TestDesignDialog({ md, title, project, onClose, onCopy }: { md: 
   const save = async (): Promise<void> => {
     try {
       const stem = guideFileStem(title)
-      const saved = await window.api.saveMarkdown(`${stem}_テスト仕様書`, testDesignMarkdown(design, lang, stem))
+      const saved = await window.api.saveMarkdown(`${stem}_${testDesignTitle(lang)}`, testDesignMarkdown(design, lang, stem))
       if (saved) toast(t('tsd.saved', { path: saved }), 'ok')
     } catch (err) {
       toast(t('tsd.saveFailed', { err: errMsg(err) }), 'err')

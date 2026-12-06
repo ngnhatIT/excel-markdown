@@ -33,7 +33,7 @@ export function MockDialog({ screens, title, onClose }: { screens: MockScreen[];
 
   const save = async (): Promise<void> => {
     try {
-      const name = `${guideFileStem(title)}_画面モック`
+      const name = `${guideFileStem(title)}_${t('file.mock')}`
       const saved = await window.api.saveHtml(name, mockPageHtml(screens, guideFileStem(title)))
       if (saved) toast(t('mock.saved', { path: saved }), 'ok')
     } catch (err) {

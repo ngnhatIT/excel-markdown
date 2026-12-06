@@ -138,7 +138,7 @@ describe('buildTestDesign: quy tắc', () => {
   })
 
   it('TSV / Markdown', () => {
-    const tsv = testDesignTsv(d).split('\n')
+    const tsv = testDesignTsv(d, 'ja').split('\n')
     expect(tsv[0]).toBe('No\t大項目\t中項目\t観点\t手順\t期待結果\t参照元')
     expect(tsv[1].split('\t')).toHaveLength(7)
     expect(tsv).toHaveLength(d.rows.length + 2)

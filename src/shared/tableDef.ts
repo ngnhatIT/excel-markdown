@@ -2,6 +2,7 @@
  * Nhận diện: meta `- **テーブルID**: X` / heading gần nhất cho tên bảng, rồi bảng Markdown kế tiếp có cột
  * tên vật lý + cột kiểu. Header mỗi công ty một kiểu nên so theo danh sách alias (NFKC, không phân biệt hoa thường). */
 import { atxHeading, fenceAfter, isDelimRow, normLabel } from './mdLines'
+import { detectTextLang, type TranslateLang } from './translate'
 import { splitTableRow } from './specDiff'
 import type { ProjectRules, TableColumnField } from './projectConfig'
 
@@ -53,23 +54,23 @@ export interface ErRelation {
 type Field = TableColumnField
 
 const ALIASES: Record<Field, string[]> = {
-  name: ['物理名', 'カラム物理名', '項目物理名', 'カラム名', 'column', 'columnname', 'physical', 'physicalname'],
-  logical: ['論理名', '項目名', 'カラム論理名', '項目論理名', 'name', 'logicalname'],
-  type: ['型', 'データ型', 'データタイプ', 'type', 'datatype'],
-  length: ['桁', '桁数', '長さ', 'サイズ', 'length', 'size'],
-  scale: ['小数', '小数桁', '小数桁数', 'scale'],
-  pk: ['pk', '主キー', 'key', 'キー'],
-  notnull: ['notnull', 'nn', '必須'],
-  nullable: ['null許可', 'null', 'nullable', 'null可'],
-  default: ['既定値', '初期値', 'デフォルト', 'デフォルト値', 'default', 'defaultvalue'],
-  comment: ['備考', '説明', 'comment', 'remarks', 'description'],
+  name: ['物理名', 'カラム物理名', '項目物理名', 'カラム名', 'column', 'columnname', 'physical', 'physicalname', 'columnphysicalname', 'têncột', 'tênvậtlý'],
+  logical: ['論理名', '項目名', 'カラム論理名', '項目論理名', 'name', 'logicalname', 'columnlogicalname', 'tênlogic', 'tênhiểnthị'],
+  type: ['型', 'データ型', 'データタイプ', 'type', 'datatype', 'kiểu', 'kiểudữliệu'],
+  length: ['桁', '桁数', '長さ', 'サイズ', 'length', 'size', 'độdài', 'kíchthước'],
+  scale: ['小数', '小数桁', '小数桁数', 'scale', 'sốthậpphân'],
+  pk: ['pk', '主キー', 'key', 'キー', 'primarykey', 'khóachính', 'khoáchính'],
+  notnull: ['notnull', 'nn', '必須', 'required', 'mandatory', 'bắtbuộc'],
+  nullable: ['null許可', 'null', 'nullable', 'null可', 'allownull', 'chophépnull'],
+  default: ['既定値', '初期値', 'デフォルト', 'デフォルト値', 'default', 'defaultvalue', 'giátrịmặcđịnh', 'mặcđịnh'],
+  comment: ['備考', '説明', 'comment', 'remarks', 'description', 'note', 'notes', 'ghichú', 'môtả'],
 }
 const FIELD_OF = new Map<string, Field>(Object.entries(ALIASES).flatMap(([f, list]) => list.map((a) => [a, f as Field])))
 
-const YES = new Set(['○', '◯', '●', '〇', '◎', '✓', '✔', 'y', 'yes', '1', 'true'])
+const YES = new Set(['○', '◯', '●', '〇', '◎', '✓', '✔', 'y', 'yes', '1', 'true', 'x', 'có'])
 const isYes = (v: string): boolean => YES.has(v.normalize('NFKC').trim().toLowerCase())
 /** Giá trị "không có" trong ô (既定値 `N/A`,桁数 `-`...) */
-const isBlank = (v: string): boolean => /^(?:[-－ー―‐]|n\/a|なし|無し)?$/i.test(v.normalize('NFKC').trim())
+const isBlank = (v: string): boolean => /^(?:[-－ー―‐]|n\/a|none|なし|無し|không)?$/i.test(v.normalize('NFKC').trim())
 
 /** Ô bảng → chữ thuần: bỏ escape Markdown của converter (`\_`, `\<`), `**`, `` ` ``, link. */
 function cellText(s: string | undefined): string {
@@ -379,8 +380,46 @@ function columnDef(c: TableColumn, d: SqlDialect): string {
  * Bảng mới: CREATE TABLE. Bảng / cột bị bỏ: DROP kèm cảnh báo mất dữ liệu. Đổi kiểu / NULL / 既定値: ALTER theo dialect.
  * Những gì không chắc (đổi khóa chính, có thể là đổi tên cột, 既定値 của SQL Server) ghi thành chú thích `-- 要確認`
  * để người đọc tự quyết, không đoán câu lệnh. '' nếu hai bản giống nhau về cấu trúc. */
-export function toAlterSql(oldDefs: TableDef[], newDefs: TableDef[], dialect: SqlDialect = 'generic'): string {
+const ALTER_TEXT = {
+  ja: {
+    check: '要確認', newTable: '新規テーブル',
+    rename: (l: string, o: string, n: string) => `論理名「${l}」が同じ。列名変更 ${o} → ${n} なら ADD / DROP ではなく RENAME COLUMN を使う`,
+    notNull: (c: string) => `${c} は NOT NULL で既定値なし。既存データがあると失敗する`,
+    dropCol: (c: string) => `${c} のデータは削除される`,
+    msDefault: (x: string) => `SQL Server の既定値は制約名つきで変更する（${x}）`,
+    pk: (o: string, n: string) => `主キー変更 (${o}) → (${n})。制約名を確認して DROP / ADD PRIMARY KEY を行う`,
+    dropTable: (t: string) => `テーブル ${t} が新しい設計書にない（データは削除される）`,
+  },
+  vi: {
+    check: 'Cần xác nhận', newTable: 'Bảng mới',
+    rename: (l: string, o: string, n: string) => `cùng tên logic "${l}". Nếu là đổi tên cột ${o} → ${n} thì dùng RENAME COLUMN thay cho ADD / DROP`,
+    notNull: (c: string) => `${c} NOT NULL mà không có giá trị mặc định: lỗi nếu bảng đã có dữ liệu`,
+    dropCol: (c: string) => `dữ liệu của ${c} sẽ bị xóa`,
+    msDefault: (x: string) => `giá trị mặc định của SQL Server đổi theo tên ràng buộc (${x})`,
+    pk: (o: string, n: string) => `đổi khóa chính (${o}) → (${n}). Kiểm tra tên ràng buộc rồi DROP / ADD PRIMARY KEY`,
+    dropTable: (t: string) => `bảng ${t} không còn trong tài liệu mới (dữ liệu sẽ bị xóa)`,
+  },
+  en: {
+    check: 'Check', newTable: 'New table',
+    rename: (l: string, o: string, n: string) => `same logical name "${l}". If column ${o} was renamed to ${n}, use RENAME COLUMN instead of ADD / DROP`,
+    notNull: (c: string) => `${c} is NOT NULL without a default: fails if the table already has rows`,
+    dropCol: (c: string) => `data in ${c} will be deleted`,
+    msDefault: (x: string) => `SQL Server defaults change through the constraint name (${x})`,
+    pk: (o: string, n: string) => `primary key change (${o}) → (${n}). Check the constraint name, then DROP / ADD PRIMARY KEY`,
+    dropTable: (t: string) => `table ${t} is not in the new document (its data will be deleted)`,
+  },
+}
+
+/** Ngôn ngữ của テーブル定義 (theo tên logic bảng / cột): ja / vi / en, để chú thích ALTER cùng ngôn ngữ với tài liệu. */
+export function tableDefLang(defs: TableDef[], fallback: TranslateLang = 'ja'): TranslateLang {
+  const sample = defs.flatMap((t) => [t.logicalName, ...t.columns.map((c) => c.logical)]).join(' ').slice(0, 4000)
+  return sample.trim() ? detectTextLang(sample) : fallback
+}
+
+export function toAlterSql(oldDefs: TableDef[], newDefs: TableDef[], dialect: SqlDialect = 'generic', lang: TranslateLang = tableDefLang(newDefs.length ? newDefs : oldDefs)): string {
   const d = SQL_DIALECTS.includes(dialect) ? dialect : 'generic'
+  const T = ALTER_TEXT[lang]
+  const warn = (msg: string): string => `-- ${T.check}: ${msg}`
   const byName = (defs: TableDef[]): Map<string, TableDef> => {
     const m = new Map<string, TableDef>()
     for (const t of defs) if (t.tableName.trim() && !m.has(t.tableName.trim().toUpperCase())) m.set(t.tableName.trim().toUpperCase(), t)
@@ -395,7 +434,7 @@ export function toAlterSql(oldDefs: TableDef[], newDefs: TableDef[], dialect: Sq
     const ot = olds.get(key)
     if (!ot) {
       const ddl = toDDL([nt], d).trim()
-      if (ddl) out.push(`-- 新規テーブル: ${nt.tableName}\n${ddl}`)
+      if (ddl) out.push(`-- ${T.newTable}: ${nt.tableName}\n${ddl}`)
       continue
     }
     const t = quoteIdent(nt.tableName.trim(), d)
@@ -407,13 +446,13 @@ export function toAlterSql(oldDefs: TableDef[], newDefs: TableDef[], dialect: Sq
     for (const c of added) {
       // Cột mới cùng 論理名 với cột bị bỏ: nhiều khả năng là đổi tên, ADD + DROP sẽ mất dữ liệu
       const twin = c.logical.trim() ? removed.find((r) => r.logical.trim() === c.logical.trim()) : undefined
-      if (twin) lines.push(`-- 要確認: 論理名「${oneLine(c.logical)}」が同じ。列名変更 ${twin.name} → ${c.name} なら ADD / DROP ではなく RENAME COLUMN を使う`)
-      if (notNullOf(c) && !c.default) lines.push(`-- 要確認: ${c.name} は NOT NULL で既定値なし。既存データがあると失敗する`)
+      if (twin) lines.push(warn(T.rename(oneLine(c.logical), twin.name, c.name)))
+      if (notNullOf(c) && !c.default) lines.push(warn(T.notNull(c.name)))
       const def = columnDef(c, d)
       lines.push(alter(t, d === 'oracle' ? `ADD (${def})` : d === 'sqlserver' ? `ADD ${def}` : `ADD COLUMN ${def}`))
     }
     for (const c of removed) {
-      lines.push(`-- 要確認: ${c.name} のデータは削除される`)
+      lines.push(warn(T.dropCol(c.name)))
       lines.push(alter(t, `DROP COLUMN ${quoteIdent(c.name.trim(), d)}`))
     }
     for (const [k, n] of nc) {
@@ -440,7 +479,7 @@ export function toAlterSql(oldDefs: TableDef[], newDefs: TableDef[], dialect: Sq
       }
       if (d === 'sqlserver') {
         if (typeChanged || nullChanged) lines.push(alter(t, `ALTER COLUMN ${col} ${colType(n, d)} ${notNullOf(n) ? 'NOT NULL' : 'NULL'}`))
-        if (defChanged) lines.push(`-- 要確認: SQL Server の既定値は制約名つきで変更する（DROP CONSTRAINT / ADD DEFAULT ${n.default ? sqlDefault(n.default, d) : ''} FOR ${col}）`)
+        if (defChanged) lines.push(warn(T.msDefault(`DROP CONSTRAINT / ADD DEFAULT ${n.default ? sqlDefault(n.default, d) : ''} FOR ${col}`)))
         continue
       }
       // generic / postgres
@@ -449,12 +488,12 @@ export function toAlterSql(oldDefs: TableDef[], newDefs: TableDef[], dialect: Sq
       if (defChanged) lines.push(alter(t, n.default ? `ALTER COLUMN ${col} SET DEFAULT ${sqlDefault(n.default, d)}` : `ALTER COLUMN ${col} DROP DEFAULT`))
     }
     const pk = (cols: Map<string, TableColumn>): string => [...cols.values()].filter((c) => c.pk).map((c) => c.name.trim()).join(', ')
-    if (pk(oc).toUpperCase() !== pk(nc).toUpperCase()) lines.push(`-- 要確認: 主キー変更 (${pk(oc) || '-'}) → (${pk(nc) || '-'})。制約名を確認して DROP / ADD PRIMARY KEY を行う`)
+    if (pk(oc).toUpperCase() !== pk(nc).toUpperCase()) lines.push(warn(T.pk(pk(oc) || '-', pk(nc) || '-')))
     if (lines.length > 0) out.push([`-- ${nt.tableName}${nt.logicalName ? ` (${oneLine(nt.logicalName)})` : ''}`, ...lines].join('\n'))
   }
   for (const [key, ot] of olds) {
     if (news.has(key)) continue
-    out.push(`-- 要確認: テーブル ${ot.tableName} が新しい設計書にない（データは削除される）\nDROP TABLE ${quoteIdent(ot.tableName.trim(), d)};`)
+    out.push(`${warn(T.dropTable(ot.tableName))}\nDROP TABLE ${quoteIdent(ot.tableName.trim(), d)};`)
   }
   return out.length > 0 ? out.join('\n\n') + '\n' : ''
 }

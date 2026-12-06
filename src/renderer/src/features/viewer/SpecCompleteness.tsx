@@ -56,7 +56,7 @@ export function SpecCompleteness({ index, onOpen }: { index: SpecIndex; onOpen: 
           <span className="text-[13px] text-dim">{t('sm.done.overall')}</span>
         </p>
         <p className="m-0 pb-1 text-[12.5px] text-dim">{summary}</p>
-        <ExportBar md={() => [`# ${t('sm.tab.done')}: ${pct(c.overall)}`, '', summary, '', tableText(rows().slice(0, c.screens.length + 1), 'md'), tableText(rows().slice(c.screens.length + 3), 'md')].join('\n')} tsv={() => rows().map((r) => r.join('\t')).join('\n') + '\n'} name="完成度" label={t('sm.tab.done')} />
+        <ExportBar md={() => [`# ${t('sm.tab.done')}: ${pct(c.overall)}`, '', summary, '', tableText(rows().slice(0, c.screens.length + 1), 'md'), tableText(rows().slice(c.screens.length + 3), 'md')].join('\n')} tsv={() => rows().map((r) => r.join('\t')).join('\n') + '\n'} name={t('file.done')} label={t('sm.tab.done')} />
       </div>
       <p className="m-0 max-w-[90ch] text-xs leading-relaxed text-faint">{t('sm.done.hint')}</p>
 

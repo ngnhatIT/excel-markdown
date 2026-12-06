@@ -1,7 +1,7 @@
 /* 改訂履歴 tự động từ kết quả So sánh 新旧 (specDiff): mỗi mục thay đổi một dòng nội dung sửa đổi.
  * Thuần, không gọi mạng; người dùng điền 版数 / 改訂者 rồi copy Markdown hoặc TSV (dán thẳng vào Excel). */
 import { tsvCell } from './mdLines'
-import { PATH_SEP, type RowChange, type SectionDiff, type SpecDiff } from './specDiff'
+import { PATH_SEP, specDiffLang, type RowChange, type SectionDiff, type SpecDiff } from './specDiff'
 
 export type RevLang = 'ja' | 'vi' | 'en'
 
@@ -100,7 +100,7 @@ function sectionContent(sec: SectionDiff, lang: RevLang): string {
 }
 
 /** Mỗi mục thay đổi một dòng 改訂履歴 (bỏ mục không còn nội dung thay đổi). */
-export function revisionRows(diff: SpecDiff, lang: RevLang = 'ja'): RevisionRow[] {
+export function revisionRows(diff: SpecDiff, lang: RevLang = specDiffLang(diff)): RevisionRow[] {
   return diff.sections
     .map((sec) => ({
       place: sec.path.split(PATH_SEP).filter((p) => p.trim() !== '').join(PATH_SEP) || L[lang].whole,

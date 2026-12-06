@@ -3,6 +3,8 @@
  * dòng `〔入力規則 C2:C50〕A / B` và 画面遷移 (meta + 〔矢印〕, lấy qua buildSpecIndex).
  * Mỗi quy tắc một dòng: 必須 / 桁数 (biên) / 形式 / 初期値 / 選択肢 / 表示 / ボタン / 遷移. Thuần, dùng chung. */
 import { atxHeading, fenceAfter, isDelimRow, tsvCell } from './mdLines'
+import { LIST_MARK_RE } from './markers'
+import { detectTextLang } from './translate'
 import { splitTableRow } from './specDiff'
 import { buildSpecIndex, itemColumns, type ItemField, type SpecProject, type SpecScreen } from './specIndex'
 
@@ -75,6 +77,9 @@ const TEXT = {
     trNoLabelS: '遷移操作を行う',
     trE: '{to} へ遷移する',
     note: '（備考: {note}）',
+    title: 'テスト仕様書',
+    validRef: '入力規則',
+    exAlnum: 'あいう',
   },
   vi: {
     head: ['STT', 'Màn hình', 'Hạng mục', 'Quan điểm', 'Thao tác', 'Kết quả mong đợi', 'Nguồn'],
@@ -117,6 +122,9 @@ const TEXT = {
     trNoLabelS: 'Thực hiện thao tác chuyển màn hình',
     trE: 'Chuyển sang {to}',
     note: ' (Ghi chú: {note})',
+    title: 'Đặc tả kiểm thử',
+    validRef: 'Ràng buộc nhập',
+    exAlnum: 'ký tự đặc biệt !@#',
   },
   en: {
     head: ['No', 'Screen', 'Item', 'Viewpoint', 'Steps', 'Expected result', 'Source'],
@@ -159,6 +167,9 @@ const TEXT = {
     trNoLabelS: 'Perform the transition operation',
     trE: 'Navigates to {to}',
     note: ' (Note: {note})',
+    title: 'Test specification',
+    validRef: 'Validation',
+    exAlnum: '!@#',
   },
 } satisfies Record<TestLang, Record<string, string | string[]>>
 
@@ -184,7 +195,7 @@ export const isBlank = (v: string): boolean => /^(?:[-－ー―‐]|n\/a|なし|
 export const isOutput = (kind: string): boolean => /出力|表示|output|display|label|ラベル|hiểnthị|hiển thị/i.test(kind)
 export const isButton = (item: string, kind: string): boolean => /ボタン|button|nút/i.test(kind) || /ボタン|button|^nút|\bbtn\b/i.test(item)
 
-export const LIST_RE = /〔入力規則\s*([^〕]*)〕\s*(.+)$/
+export const LIST_RE = LIST_MARK_RE
 
 const fill = (s: string, p: Record<string, string | number>): string => s.replace(/\{(\w+)\}/g, (m, k: string) => (k in p ? String(p[k]) : m))
 const norm = (s: string): string => s.normalize('NFKC').replace(/\s+/g, '').toLowerCase()
@@ -193,10 +204,17 @@ interface Draft extends Omit<TestRow, 'no' | 'ref'> {
   line: number
 }
 
+/** Ngôn ngữ của tài liệu (ja / vi / en) để mặc định テスト観点表 cùng ngôn ngữ; không có chữ thì tiếng Anh. */
+export function testDesignLang(md: string): TestLang {
+  const sample = md.replace(/[|`*#>\-]/g, ' ').slice(0, 4000)
+  return /\p{L}/u.test(sample) ? detectTextLang(sample) : 'en'
+}
+
 /** Sinh khung テスト観点表 từ một tài liệu. Không ném với Markdown bất kỳ. */
 export function buildTestDesign(md: string, opts: { source?: string; lang?: TestLang; project?: SpecProject } = {}): TestDesign {
   const source = opts.source ?? ''
-  const tx = TEXT[opts.lang ?? 'ja']
+  // Không chọn ngôn ngữ: theo chữ của chính tài liệu
+  const tx = TEXT[opts.lang ?? testDesignLang(md)]
   const lines = md.split(/\r?\n/)
   const index = buildSpecIndex([{ rel: source, text: md }], opts.project, { headingScreens: true })
   const labelOf = new Map(index.nodes.map((n) => [n.key, n.label]))
@@ -224,7 +242,7 @@ export function buildTestDesign(md: string, opts: { source?: string; lang?: Test
     if (list) {
       const sc = screenAt(i + 1)
       const values = list[2].split(/\s+\/\s+/).map((v) => v.trim()).filter(Boolean)
-      const target = `入力規則 ${list[1].trim()}`.trim()
+      const target = `${tx.validRef} ${list[1].trim()}`.trim()
       if (values.length > 0) {
         push(i + 1, sc ? screenLabel(sc) : heading, target, tx.list, fill(tx.listOkS, { item: target, values: values.join(', ') }), tx.listOkE)
         push(i + 1, sc ? screenLabel(sc) : heading, target, tx.list, fill(tx.listNgS, { item: target }), tx.listNgE)
@@ -270,7 +288,7 @@ export function buildTestDesign(md: string, opts: { source?: string; lang?: Test
         continue
       }
       const reqCell = get('required')
-      const required = cols.has('required') ? isYes(reqCell) : /(?<!非|不)必須|required|bắt buộc/i.test(`${note} ${check}`) && !/任意/.test(note)
+      const required = cols.has('required') ? isYes(reqCell) : /(?<!非|不)必須|required|bắt buộc/i.test(`${note} ${check}`) && !/任意|optional|not required|không bắt buộc/i.test(note)
       if (required) {
         add(tx.req, tx.reqEmptyS, tx.reqEmptyE)
         add(tx.req, tx.reqFillS, tx.reqFillE)
@@ -288,7 +306,7 @@ export function buildTestDesign(md: string, opts: { source?: string; lang?: Test
         : /日付|日時|(?<![a-z])date|ngày/i.test(fmtText) // không khớp Update / candidate / validate
           ? { kind: tx.kDate, ex: '2026/13/45' }
           : /半角英数|英数字?|alphanumeric|alnum/i.test(fmtText)
-            ? { kind: tx.kAlnum, ex: 'あいう' }
+            ? { kind: tx.kAlnum, ex: tx.exAlnum }
             : null
       if (fmt) add(fill(tx.fmt, { kind: fmt.kind }), fill(tx.fmtS, { item, ex: fmt.ex }), tx.fmtE)
       if (check && !isBlank(check)) add(tx.chk, fill(tx.chkS, { item, rule: check }), tx.chkE)
@@ -315,22 +333,25 @@ export function buildTestDesign(md: string, opts: { source?: string; lang?: Test
 /* ---------------------------------- Xuất ---------------------------------- */
 
 /** Tên 7 cột theo ngôn ngữ (No | 大項目 | 中項目 | 観点 | 手順 | 期待結果 | 参照元). */
-export const testDesignHeader = (lang: TestLang = 'ja'): string[] => TEXT[lang].head
+/** Tên tài liệu テスト仕様書 theo ngôn ngữ (tiêu đề, tên file lưu) */
+export const testDesignTitle = (lang: TestLang): string => TEXT[lang].title
+
+export const testDesignHeader = (lang: TestLang): string[] => TEXT[lang].head
 
 const cells = (r: TestRow): string[] => [String(r.no), r.screen, r.item, r.aspect, r.steps, r.expected, r.ref]
 
 /** TSV để dán vào Excel: tab / xuống dòng trong ô thành khoảng trắng. */
-export function testDesignTsv(d: TestDesign, lang: TestLang = 'ja'): string {
+export function testDesignTsv(d: TestDesign, lang: TestLang): string {
   return [TEXT[lang].head, ...d.rows.map(cells)].map((r) => r.map(tsvCell).join('\t')).join('\n') + '\n'
 }
 
-/** Markdown `## テスト仕様書` + bảng. */
-export function testDesignMarkdown(d: TestDesign, lang: TestLang = 'ja', title = ''): string {
+/** Markdown `## テスト仕様書` (theo ngôn ngữ) + bảng. */
+export function testDesignMarkdown(d: TestDesign, lang: TestLang, title = ''): string {
   const esc = (s: string): string => s.replace(/[\\|`*_[\]<>&]/g, '\\$&').replace(/\r?\n/g, '<br>')
   const head = TEXT[lang].head
   return [
     ...(title ? [`# ${esc(title)}`, ''] : []),
-    '## テスト仕様書',
+    `## ${TEXT[lang].title}`,
     '',
     `| ${head.join(' | ')} |`,
     `|${head.map(() => '---').join('|')}|`,

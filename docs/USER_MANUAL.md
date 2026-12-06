@@ -687,7 +687,7 @@ dùng chung luật nhận diện. Không có file thì app chạy như mặc đ�
 
 | Khóa | Ý nghĩa |
 |---|---|
-| `convert` | Tùy chọn Excel → Markdown: `includeSheetTitle`, `skipDelSheets`, `skipEmptySheets`, `multiline`, `detectTwoColTables`, `escapeMarkdown`, `showFormulas`, `frontMatter`, `chunkRows`, `verticalMerge`, `alignTables`. Trong app bị khóa ở cột phải |
+| `convert` | Tùy chọn Excel → Markdown: `includeSheetTitle`, `skipDelSheets`, `skipEmptySheets`, `multiline`, `detectTwoColTables`, `escapeMarkdown`, `showFormulas`, `frontMatter`, `chunkRows`, `verticalMerge`, `alignTables`, `markerLang` (`ja` / `en` / `vi`: ngôn ngữ nhãn 〔…〕 của hình, mũi tên, biểu đồ, bình luận, 入力規則). Trong app bị khóa ở cột phải |
 | `rules.ambiguousWords` | Thêm chữ mơ hồ cho 整合性チェック |
 | `rules.screenIdLabels` | Thêm nhãn được hiểu là 画面ID |
 | `rules.transitionLabels` | Thêm nhãn được hiểu là 画面遷移 |
@@ -697,6 +697,10 @@ dùng chung luật nhận diện. Không có file thì app chạy như mặc đ�
 | `rules.labels` | Nhãn meta (`- 画面名: ...`) riêng của dự án theo vai trò: `screenName` (画面名), `functionId` / `functionName` (機能ID / 機能名), `tableId` / `tableName` (テーブルID / テーブル名), `crudKind` (更新種別), `columnName` / `columnLogical` / `columnSource` (cột 物理名 / 論理名 / 入力元 trong bảng テーブル編集仕様). Dùng cho Bản đồ thiết kế, CRUD図, ER |
 | `rules.tableColumns` | Tên cột riêng của bảng テーブル定義 theo vai trò: `name`, `logical`, `type`, `length`, `scale`, `pk`, `notnull`, `nullable`, `default`, `comment`. Dùng cho DDL / ER / So với DB / So sánh 新旧 (ALTER) |
 
+- **Dùng cho mọi dự án, không riêng dự án Nhật**: nhãn có sẵn đã gồm tiếng Nhật, tiếng Anh và tiếng Việt (`画面ID` /
+  `Screen ID` / `Mã màn hình`, `テーブルID` / `Table ID` / `Mã bảng`, banner `基本設計` / `Basic Design` / `Thiết kế cơ bản`...).
+  Nhãn trong `screenIdLabels`, `transitionLabels` và `labels` còn được converter dùng: ô `nhãn | giá trị` trong Excel
+  thành dòng meta `- **nhãn**: giá trị`. Báo cáo (So sánh 新旧, So với DB, CRUD図, 用語集) ra theo ngôn ngữ của tài liệu.
 - `rules` **cộng thêm** vào luật có sẵn, không thay thế. Mỗi mục là chuỗi thường (không phải regex), ≤ 40 ký tự,
   ≤ 200 mục mỗi danh sách; không phân biệt hoa thường / toàn角.
 - File sai (JSON hỏng, khóa gõ sai, sai kiểu) không làm app lỗi: phần sai bị bỏ qua, kèm cảnh báo.

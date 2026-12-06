@@ -85,3 +85,21 @@ describe('suggestGlossary / glossaryMarkdown', () => {
     expect(parseGlossary(out)).toEqual(rows)
   })
 })
+
+describe('用語集 có cột ngôn ngữ bất kỳ (dự án không phải Nhật / Việt / Anh)', () => {
+  const md = '| No | Term | 한국어 | Français | Note |\n|---|---|---|---|---|\n| 1 | Invoice | 송장 | Facture | |\n| 2 | Customer | 고객 |  | VIP |\n| 3 | Empty |  |  | x |\n'
+  const entries = parseGlossary(md)
+  it('cột thuật ngữ gốc + cột dịch bất kỳ; cột No bỏ qua; hàng không có bản dịch bị bỏ', () => {
+    expect(entries).toEqual([
+      { ja: 'Invoice', vi: '', en: '', note: '', extra: { 한국어: '송장', Français: 'Facture' } },
+      { ja: 'Customer', vi: '', en: '', note: 'VIP', extra: { 한국어: '고객' } },
+    ])
+  })
+  it('tìm theo bản dịch ở cột khác', () => {
+    expect(termsIn('Envoyer la facture au client', entries).map((e) => e.ja)).toEqual(['Invoice'])
+    expect(termsIn('고객 목록', entries).map((e) => e.ja)).toEqual(['Customer'])
+  })
+  it('ghi lại giữ đủ cột, đọc lại ra như cũ', () => {
+    expect(parseGlossary(glossaryMarkdown(entries, 'en'))).toEqual(entries)
+  })
+})

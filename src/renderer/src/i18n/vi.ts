@@ -167,6 +167,8 @@ export const vi = {
   'opts.escapeHint': 'Tắt nếu ô Excel cố ý chứa cú pháp Markdown',
   'opts.vmerge': 'Ô gộp dọc (Vertical Merge)',
   'opts.vmergeAria': 'Xử lý ô gộp dọc',
+  'opts.markerLang': 'Nhãn hình / biểu đồ / 入力規則',
+  'opts.markerLangTitle': 'Ngôn ngữ của nhãn 〔…〕 (hình, mũi tên, biểu đồ, bình luận, ràng buộc nhập) trong Markdown',
   'opts.vmerge.repeatTitle': 'Lặp lại giá trị xuống các dòng dưới (tốt cho tìm kiếm / lọc / AI)',
   'opts.vmerge.repeat': 'Lặp giá trị',
   'opts.vmerge.emptyTitle': 'Để trống các dòng dưới giống giao diện Excel',

@@ -37,8 +37,8 @@ describe('compareWithDb', () => {
     expect(kinds.some((k) => k.startsWith('type:CUSTOMER.ID') || k.startsWith('null:CUSTOMER.ID'))).toBe(false)
   })
   it('báo cáo Markdown có bảng, và rỗng thì ghi "差分なし"', () => {
-    expect(dbDiffMarkdown(rows)).toContain('| 型の不一致 | CUSTOMER | NAME | VARCHAR(50) | character varying(100) |')
-    expect(dbDiffMarkdown([])).toContain('差分なし')
+    expect(dbDiffMarkdown(rows, 'ja')).toContain('| 型の不一致 | CUSTOMER | NAME | VARCHAR(50) | character varying(100) |')
+    expect(dbDiffMarkdown([], 'ja')).toContain('差分なし')
   })
   it('JSON sai cấu trúc thì ném lỗi', () => {
     expect(() => compareWithDb([], '{}')).toThrow()

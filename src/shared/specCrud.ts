@@ -1,5 +1,8 @@
 /* CRUD図 画面 × テーブル: động từ -> thao tác, ma trận kèm bằng chứng, xuất TSV / Markdown. */
 import { tsvCell } from './mdLines'
+import { detectTextLang, type TranslateLang } from './translate'
+/** Ngôn ngữ theo chữ của tài liệu; không có chữ thì tiếng Anh */
+const langOf = (sample: string): TranslateLang => (sample.trim() ? detectTextLang(sample.slice(0, 4000)) : 'en')
 import { normRule, type ProjectRules } from './projectConfig'
 import { CRUD_ORDER, ownerScreen, up, type CrudOp, type SpecIndex, type SpecLoc, type SpecScreen } from './specCore'
 
@@ -102,8 +105,9 @@ export function tableText(rows: string[][], format: 'md' | 'tsv'): string {
 }
 
 /** CRUD図 dạng TSV (dán vào Excel) hoặc bảng Markdown. Hàng = màn hình, cột = bảng. */
-export function crudText(m: CrudMatrix, format: 'md' | 'tsv'): string {
-  const head = ['画面', ...m.tables]
+const SCREEN_WORD: Record<TranslateLang, string> = { ja: '画面', vi: 'Màn hình', en: 'Screen' }
+export function crudText(m: CrudMatrix, format: 'md' | 'tsv', lang: TranslateLang = langOf(m.screens.map((s) => s.name).join(' '))): string {
+  const head = [SCREEN_WORD[lang], ...m.tables]
   const rows = m.screens.map((s) => [s.name ? `${s.id} ${s.name}` : s.id, ...m.tables.map((t) => m.cells[s.id]?.[t]?.ops ?? '')])
   return tableText([head, ...rows], format)
 }

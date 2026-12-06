@@ -1,24 +1,43 @@
 /* Tab "Cách viết tài liệu" của Bản đồ thiết kế: thư mục đang mở đã có gì / còn thiếu gì để bản đồ hiện ra,
  * mỗi thứ kèm cách viết; mức nhận diện từng file; tài liệu mẫu để copy / lưu. */
-import { SPEC_SAMPLE, specCoverage } from '../../../../shared/specGuide'
+import { SPEC_SAMPLES, specCoverage } from '../../../../shared/specGuide'
 import type { SpecIndex } from '../../../../shared/specIndex'
-import { useT } from '../../i18n'
+import { useLang, useT, type Lang } from '../../i18n'
 import { errMsg } from '../../lib/api'
 import { btnGhost, btnSm, cx } from '../../lib/ui'
 import { cn, copyText, toast } from '../../lib/utils'
 
 type Need = 'screen' | 'transition' | 'table' | 'ref' | 'glossary'
 
-const EXAMPLE: Record<Need, string> = {
-  screen: '## 顧客検索\n\n- **画面ID**: SCR010\n- **画面名**: 顧客検索画面',
-  transition: '- **画面遷移**: メニュー → 顧客検索 → 顧客詳細\n- 〔矢印〕顧客検索 SCR010 → 顧客詳細 SCR011（行ダブルクリック）',
-  table: '## TBL_CUSTOMER\n\n- **テーブルID**: TBL_CUSTOMER\n- **テーブル名**: 顧客マスタ\n\n| 論理名 | 物理名 | 型 | 桁数 | PK |\n|---|---|---|---|---|\n| 顧客コード | CUST_CD | VARCHAR | 10 | ○ |',
-  ref: '- 検索: TBL_CUSTOMER.CUST_CD で前方一致検索し、一覧に表示する。\n- 「削除」押下: TBL_CUSTOMER を論理削除する。',
-  glossary: '<!-- 用語集.md（thư mục gốc） -->\n| 日本語 | Tiếng Việt | English | 備考 |\n|---|---|---|---|\n| 顧客 | khách hàng | customer | |',
+const EXAMPLES: Record<Lang, Record<Need, string>> = {
+  ja: {
+    screen: '## 顧客検索\n\n- **画面ID**: SCR010\n- **画面名**: 顧客検索画面',
+    transition: '- **画面遷移**: メニュー → 顧客検索 → 顧客詳細\n- 〔矢印〕顧客検索 SCR010 → 顧客詳細 SCR011（行ダブルクリック）',
+    table: '## TBL_CUSTOMER\n\n- **テーブルID**: TBL_CUSTOMER\n- **テーブル名**: 顧客マスタ\n\n| 論理名 | 物理名 | 型 | 桁数 | PK |\n|---|---|---|---|---|\n| 顧客コード | CUST_CD | VARCHAR | 10 | ○ |',
+    ref: '- 検索: TBL_CUSTOMER.CUST_CD で前方一致検索し、一覧に表示する。\n- 「削除」押下: TBL_CUSTOMER を論理削除する。',
+    glossary: '<!-- 用語集.md（thư mục gốc） -->\n| 日本語 | Tiếng Việt | English | 備考 |\n|---|---|---|---|\n| 顧客 | khách hàng | customer | |',
+  },
+  en: {
+    screen: '## Customer Search\n\n- **Screen ID**: SCR010\n- **Screen Name**: Customer Search Screen',
+    transition: '- **Screen Transition**: Menu → Customer Search → Customer Detail\n- 〔Arrow〕Customer Search SCR010 → Customer Detail SCR011 (double-click a row)',
+    table: '## TBL_CUSTOMER\n\n- **Table ID**: TBL_CUSTOMER\n- **Table Name**: Customer master\n\n| Logical name | Column name | Type | Length | PK |\n|---|---|---|---|---|\n| Customer code | CUST_CD | VARCHAR | 10 | Yes |',
+    ref: '- Search: search TBL_CUSTOMER.CUST_CD by prefix and display a list.\n- "Delete" pressed: delete the record from TBL_CUSTOMER.',
+    glossary: '<!-- glossary.md (root folder) -->\n| Term | Tiếng Việt | English | Note |\n|---|---|---|---|\n| Customer | khách hàng | customer | |',
+  },
+  vi: {
+    screen: '## Tìm kiếm khách hàng\n\n- **Mã màn hình**: SCR010\n- **Tên màn hình**: Màn hình tìm kiếm khách hàng',
+    transition: '- **Chuyển màn hình**: Menu → Tìm kiếm khách hàng → Chi tiết khách hàng\n- 〔Mũi tên〕Tìm kiếm khách hàng SCR010 → Chi tiết khách hàng SCR011 (bấm đúp một dòng)',
+    table: '## TBL_CUSTOMER\n\n- **Mã bảng**: TBL_CUSTOMER\n- **Tên bảng**: Danh mục khách hàng\n\n| Tên logic | Tên cột | Kiểu | Độ dài | PK |\n|---|---|---|---|---|\n| Mã khách hàng | CUST_CD | VARCHAR | 10 | Có |',
+    ref: '- Tìm kiếm: tìm theo TBL_CUSTOMER.CUST_CD, hiển thị danh sách.\n- Bấm "Xóa": xóa bản ghi TBL_CUSTOMER.',
+    glossary: '<!-- glossary.md (thư mục gốc) -->\n| Thuật ngữ | Tiếng Việt | English | Ghi chú |\n|---|---|---|---|\n| Khách hàng | khách hàng | customer | |',
+  },
 }
 
 export function SpecGuide({ index, onOpen }: { index: SpecIndex; onOpen: (rel: string) => void }): React.ReactElement {
   const t = useT()
+  const lang = useLang()
+  const SPEC_SAMPLE = SPEC_SAMPLES[lang]
+  const EXAMPLE = EXAMPLES[lang]
   const count: Record<Need, number> = {
     screen: index.screens.length,
     transition: index.transitions.length,

@@ -17,6 +17,7 @@ import {
   type SpecIssue,
 } from '../../../../shared/specIndex'
 import { glossaryMarkdown, suggestGlossary } from '../../../../shared/glossary'
+import { qaLang } from '../../../../shared/qaSheet'
 import { renderMermaidIn } from '../../lib/mermaid'
 import { SpecGuide } from './SpecGuide'
 import { SpecQa } from './SpecQa'
@@ -29,7 +30,7 @@ import { errMsg } from '../../lib/api'
 import { btn, btnGhost, btnSm, cx, emptyBox, emptyHint, emptyP, input } from '../../lib/ui'
 import { cn, copyText, toast } from '../../lib/utils'
 import { IconMap, IconRefresh, IconX } from '../../components/icons'
-import { t as tr, useT } from '../../i18n'
+import { t as tr, useLang, useT } from '../../i18n'
 
 type Tab = 'flow' | 'er' | 'crud' | 'impact' | 'lint' | 'qa' | 'done' | 'glossary' | 'guide'
 const TABS: Tab[] = ['flow', 'er', 'crud', 'impact', 'lint', 'qa', 'done', 'glossary', 'guide']
@@ -151,7 +152,10 @@ export function SpecMapPane({ root, onOpen, onClose }: Props): React.ReactElemen
   const crud = useMemo(() => (index ? crudMatrix(index) : null), [index])
   const [crudSel, setCrudSel] = useState<{ id: string; table: string } | null>(null)
   const selCell = crudSel ? crud?.cells[crudSel.id]?.[crudSel.table] : undefined
-  const suggest = useMemo(() => (index ? suggestGlossary(index) : []), [index])
+  const uiLang = useLang()
+  const docLang = useMemo(() => (index ? qaLang(index, uiLang) : uiLang), [index, uiLang])
+  const glLangs = useMemo(() => [...new Set((index?.glossary?.entries ?? []).flatMap((e) => Object.keys(e.extra ?? {})))], [index])
+  const suggest = useMemo(() => (index ? suggestGlossary(index, undefined, docLang) : []), [index, docLang])
   const columns = useMemo(() => index?.tables.reduce((n, d) => n + d.columns.length, 0) ?? 0, [index])
   const errors = index?.issues.filter((i) => i.severity === 'error').length ?? 0
   const [codeScan, setCodeScan] = useState<CodeScanPayload | null>(null)
@@ -164,12 +168,15 @@ export function SpecMapPane({ root, onOpen, onClose }: Props): React.ReactElemen
     }
   }
   const [dbReport, setDbReport] = useState<string | null>(null)
+  const [dbRows, setDbRows] = useState(0)
   const compareDb = async (): Promise<void> => {
     if (!index) return
     try {
       const text = await window.api.openSchemaJson()
       if (text === null) return
-      setDbReport(dbDiffMarkdown(compareWithDb(index.tables, text)))
+      const rows = compareWithDb(index.tables, text)
+      setDbRows(rows.length)
+      setDbReport(dbDiffMarkdown(rows, docLang))
     } catch (err) {
       toast(err instanceof SyntaxError || (err as Error).message === 'E_BAD_SCHEMA' ? t('sm.db.bad') : errMsg(err), 'err')
     }
@@ -345,7 +352,7 @@ export function SpecMapPane({ root, onOpen, onClose }: Props): React.ReactElemen
                 {t('sm.db.close')}
               </button>
             </div>
-            {dbReport.includes('差分なし') ? (
+            {dbRows === 0 ? (
               <p className="m-0 text-xs text-success">{t('sm.db.none')}</p>
             ) : (
               <pre className="m-0 max-h-72 overflow-auto whitespace-pre-wrap rounded-md border border-line-subtle bg-[var(--code-bg)] p-3 font-mono text-xs">{dbReport}</pre>
@@ -399,10 +406,10 @@ export function SpecMapPane({ root, onOpen, onClose }: Props): React.ReactElemen
             <div className="flex flex-wrap items-center gap-2 text-xs text-faint">
               <span className="max-w-[80ch]">{t('sm.crud.hint')}</span>
               <span className="ml-auto flex items-center gap-1">
-                <button className={cx(btnGhost, btnSm)} onClick={() => void copyOut(crudText(crud, 'tsv'), t('sm.crud.copied'))}>
+                <button className={cx(btnGhost, btnSm)} onClick={() => void copyOut(crudText(crud, 'tsv', docLang), t('sm.crud.copied'))}>
                   {t('sm.crud.copyTsv')}
                 </button>
-                <button className={cx(btnGhost, btnSm)} onClick={() => void copyOut(crudText(crud, 'md'), t('sm.crud.copied'))}>
+                <button className={cx(btnGhost, btnSm)} onClick={() => void copyOut(crudText(crud, 'md', docLang), t('sm.crud.copied'))}>
                   {t('sm.crud.copyMd')}
                 </button>
               </span>
@@ -487,7 +494,7 @@ export function SpecMapPane({ root, onOpen, onClose }: Props): React.ReactElemen
                     {t('sm.gl.open')}
                   </button>
                 )}
-                <button className={cx(btnGhost, btnSm)} disabled={suggest.length === 0} onClick={() => void copyOut(glossaryMarkdown(suggest), t('sm.tab.glossary'))} title={t('sm.gl.suggestTitle')}>
+                <button className={cx(btnGhost, btnSm)} disabled={suggest.length === 0} onClick={() => void copyOut(glossaryMarkdown(suggest, docLang), t('sm.tab.glossary'))} title={t('sm.gl.suggestTitle')}>
                   {t('sm.gl.copySuggest', { n: suggest.length })}
                 </button>
               </span>
@@ -497,7 +504,17 @@ export function SpecMapPane({ root, onOpen, onClose }: Props): React.ReactElemen
                 <table className="w-full border-separate border-spacing-0 text-[12px]">
                   <thead>
                     <tr>
-                      {(['ja', 'vi', 'en', 'note'] as const).map((k) => (
+                      {(['ja', 'vi', 'en'] as const).map((k) => (
+                        <th key={k} scope="col" className="sticky top-0 border-b border-line-subtle bg-canvas px-2 py-1 text-left font-semibold text-dim">
+                          {t(`sm.gl.${k}`)}
+                        </th>
+                      ))}
+                      {glLangs.map((l) => (
+                        <th key={'x' + l} scope="col" className="sticky top-0 border-b border-line-subtle bg-canvas px-2 py-1 text-left font-semibold text-dim">
+                          {l}
+                        </th>
+                      ))}
+                      {(['note'] as const).map((k) => (
                         <th key={k} scope="col" className="sticky top-0 border-b border-line-subtle bg-canvas px-2 py-1 text-left font-semibold text-dim">
                           {t(`sm.gl.${k}`)}
                         </th>
@@ -507,7 +524,7 @@ export function SpecMapPane({ root, onOpen, onClose }: Props): React.ReactElemen
                   <tbody>
                     {index.glossary.entries.map((e, k) => (
                       <tr key={k}>
-                        {[e.ja, e.vi, e.en, e.note].map((v, j) => (
+                        {[e.ja, e.vi, e.en, ...glLangs.map((l) => e.extra?.[l] ?? ''), e.note].map((v, j) => (
                           <td key={j} className={cn('border-b border-line-subtle px-2 py-1', j === 0 ? 'text-ink' : 'text-dim')}>
                             {v}
                           </td>
@@ -574,7 +591,7 @@ export function SpecMapPane({ root, onOpen, onClose }: Props): React.ReactElemen
                   <ExportBar
                     md={() => impactMarkdown(impact.r)}
                     tsv={() => tableText(impactRows(impact.r), 'tsv')}
-                    name={`影響調査_${impact.r.targets.join('_')}`}
+                    name={`${t('file.impact')}_${impact.r.targets.join('_')}`}
                     label={t('sm.tab.impact')}
                   />
                 </div>
@@ -636,7 +653,7 @@ export function SpecMapPane({ root, onOpen, onClose }: Props): React.ReactElemen
             ) : (
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <p className="m-0 text-[12.5px] font-semibold text-ink">{lintSummary(index.issues)}</p>
-                <ExportBar md={() => lintMarkdown(index.issues)} tsv={() => tableText(lintRows(index.issues), 'tsv')} name="整合性チェック" label={t('sm.tab.lint')} />
+                <ExportBar md={() => lintMarkdown(index.issues)} tsv={() => tableText(lintRows(index.issues), 'tsv')} name={t('file.lint')} label={t('sm.tab.lint')} />
               </div>
             )}
             {sortIssues(index.issues).map((i, k) => (

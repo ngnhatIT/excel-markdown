@@ -28,6 +28,10 @@ export interface ConvertOptions {
   verticalMerge?: VerticalMergeMode
   /** Căn thẳng độ rộng cột trong mã nguồn bảng Markdown */
   alignTables?: boolean
+  /** Nhãn meta riêng của dự án (ô nhãn | ô giá trị → `- **nhãn**: giá trị`), cộng thêm vào nhãn có sẵn; lấy từ x2m.json `rules` */
+  metaLabels?: string[]
+  /** Ngôn ngữ nhãn 〔図形〕〔矢印〕〔入力規則〕... và tên biểu đồ trong Markdown sinh ra */
+  markerLang?: 'ja' | 'en' | 'vi'
 }
 
 export const DEFAULT_OPTIONS: ConvertOptions = {
@@ -43,6 +47,7 @@ export const DEFAULT_OPTIONS: ConvertOptions = {
   chunkRows: 0,
   verticalMerge: 'repeat',
   alignTables: false,
+  markerLang: 'ja',
 }
 
 export type OutputMode = 'per-sheet' | 'per-workbook'

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ConvertOptions, ConvertResultItem, FileItem, OutputMode } from '../../../../shared/types'
+import { projectMetaLabels } from '../../../../shared/projectConfig'
 import { errMsg, type ConvertProgress } from '../../lib/api'
 import { toast } from '../../lib/utils'
 import { t } from '../../i18n'
@@ -51,7 +52,7 @@ export function useExcelConvert({
     }
     // Thư mục xuất có thể vừa được chọn ở bước trên: áp x2m.json của nó (lỗi đọc thì convert theo tùy chọn hiện có)
     const cfg = await window.api.configFind(dir).catch(() => null)
-    const opts = cfg ? { ...options, ...cfg.config.convert } : options
+    const opts = cfg ? { ...options, ...cfg.config.convert, metaLabels: projectMetaLabels(cfg.config.rules) } : options
     setConverting(true)
     setResults(null)
     setProgress(null)

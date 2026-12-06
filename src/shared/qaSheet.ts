@@ -87,13 +87,13 @@ const T: Record<QaLang, Templates> = {
 const fill = (s: string, p: Record<string, string>): string => s.replace(/\{(\w)\}/g, (m, k: string) => (k in p ? p[k] : m))
 
 /** Ngôn ngữ mặc định: theo tên màn hình / bảng của tài liệu (khách Nhật đọc tiếng Nhật, khách Việt đọc tiếng Việt). */
-export function qaLang(index: SpecIndex): QaLang {
+export function qaLang(index: SpecIndex, fallback: QaLang = 'ja'): QaLang {
   const sample = [...index.screens.map((s) => s.name), ...index.tables.map((t) => t.logicalName)].join(' ').slice(0, 4000)
-  return sample.trim() ? detectTextLang(sample) : 'ja'
+  return sample.trim() ? detectTextLang(sample) : fallback
 }
 
 /** Câu hỏi của cả thư mục: câu cần khách trả lời trước, rồi theo file, dòng. */
-export function buildQaRows(index: SpecIndex, lang: QaLang = 'ja'): QaRow[] {
+export function buildQaRows(index: SpecIndex, lang: QaLang = qaLang(index)): QaRow[] {
   const tx = T[lang]
   const byRel = new Map<string, SpecScreen[]>()
   for (const s of index.screens) byRel.set(s.rel, [...(byRel.get(s.rel) ?? []), s])
@@ -134,7 +134,7 @@ export function buildQaRows(index: SpecIndex, lang: QaLang = 'ja'): QaRow[] {
 }
 
 /** Bảng 質問票 (hàng đầu là header) để xuất TSV / Markdown; cột trả lời để trống cho khách điền. */
-export function qaTable(rows: QaRow[], lang: QaLang = 'ja'): string[][] {
+export function qaTable(rows: QaRow[], lang: QaLang): string[][] {
   const tx = T[lang]
   return [tx.head, ...rows.map((r) => [String(r.no), tx[r.category], r.screenId, r.screenName, `${r.rel}:${r.line}`, r.question, '', '', ''])]
 }

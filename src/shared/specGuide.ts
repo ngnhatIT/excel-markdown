@@ -49,6 +49,100 @@ export const SPEC_SAMPLE = `# 顧客管理 基本設計（サンプル）
 | 2 | 顧客名 | CUST_NAME | VARCHAR | 40 |  | ○ |
 `
 
+/** Cùng nội dung SPEC_SAMPLE bằng tiếng Anh / tiếng Việt (dự án không phải tiếng Nhật), cùng 2 chỗ cố ý sai. */
+const SAMPLE_EN = `# Customer management basic design (sample)
+
+## Customer Search
+
+- **Screen ID**: SCR010
+- **Screen Name**: Customer Search Screen
+- **Screen Transition**: Menu → Customer Search → Customer Detail
+
+### Item definition
+
+| No | Item name | Control | Type | Length | Required |
+|---|---|---|---|---|---|
+| 1 | Customer code | Input | String | 10 | Yes |
+| 2 | Customer name | Input | String | 50 |  |
+
+### Processing
+
+- Search: search TBL_CUSTOMER.CUST_CD by prefix and display the results in a list.
+
+---
+
+## Customer Detail
+
+- **Screen ID**: SCR011
+- **Screen Name**: Customer Detail Screen
+- **Screen Transition**: Customer Detail → Customer Search (Back)
+
+### Processing
+
+- "Save" pressed: update the customer name in TBL_CUSTOMER.
+- "Delete" pressed: delete the record from TBL_CUSTOMER (logical delete).
+
+---
+
+## TBL_CUSTOMER
+
+- **Table ID**: TBL_CUSTOMER
+- **Table Name**: Customer master
+
+| No | Logical name | Column name | Type | Length | PK | NOT NULL |
+|---|---|---|---|---|---|---|
+| 1 | Customer code | CUST_CD | VARCHAR | 10 | Yes | Yes |
+| 2 | Customer name | CUST_NAME | VARCHAR | 40 |  | Yes |
+`
+
+const SAMPLE_VI = `# Thiết kế cơ bản quản lý khách hàng (mẫu)
+
+## Tìm kiếm khách hàng
+
+- **Mã màn hình**: SCR010
+- **Tên màn hình**: Màn hình tìm kiếm khách hàng
+- **Chuyển màn hình**: Menu → Tìm kiếm khách hàng → Chi tiết khách hàng
+
+### Định nghĩa hạng mục
+
+| STT | Tên hạng mục | Loại | Kiểu | Độ dài | Bắt buộc |
+|---|---|---|---|---|---|
+| 1 | Mã khách hàng | Nhập | Chuỗi | 10 | Có |
+| 2 | Tên khách hàng | Nhập | Chuỗi | 50 |  |
+
+### Xử lý
+
+- Tìm kiếm: tìm theo TBL_CUSTOMER.CUST_CD (khớp đầu chuỗi), hiển thị kết quả dạng danh sách.
+
+---
+
+## Chi tiết khách hàng
+
+- **Mã màn hình**: SCR011
+- **Tên màn hình**: Màn hình chi tiết khách hàng
+- **Chuyển màn hình**: Chi tiết khách hàng → Tìm kiếm khách hàng (Quay lại)
+
+### Xử lý
+
+- Bấm "Lưu": cập nhật tên khách hàng trong TBL_CUSTOMER.
+- Bấm "Xóa": xóa bản ghi TBL_CUSTOMER (xóa logic).
+
+---
+
+## TBL_CUSTOMER
+
+- **Mã bảng**: TBL_CUSTOMER
+- **Tên bảng**: Danh mục khách hàng
+
+| STT | Tên logic | Tên cột | Kiểu | Độ dài | PK | NOT NULL |
+|---|---|---|---|---|---|---|
+| 1 | Mã khách hàng | CUST_CD | VARCHAR | 10 | Có | Có |
+| 2 | Tên khách hàng | CUST_NAME | VARCHAR | 40 |  | Có |
+`
+
+/** Tài liệu mẫu theo ngôn ngữ (giao diện) */
+export const SPEC_SAMPLES: Record<'ja' | 'en' | 'vi', string> = { ja: SPEC_SAMPLE, en: SAMPLE_EN, vi: SAMPLE_VI }
+
 export interface FileCoverage {
   rel: string
   screens: number

@@ -22,7 +22,7 @@ export const testDesignVi = {
 type TsdDict = Record<keyof typeof testDesignVi, string>
 
 export const testDesignEn: TsdDict = {
-  'tsd.btn': '観点表',
+  'tsd.btn': 'Test viewpoints',
   'tsd.btnTitle': 'Generate a test viewpoint table / test spec skeleton from {n} item tables (local, no AI)',
   'tsd.heading': 'Test viewpoints: {n} rows',
   'tsd.lang': 'Content language',

@@ -146,9 +146,9 @@ export const en: Dict = {
   'opts.preset': 'Quick presets',
   'opts.presetAria': 'Quick presets',
   'opts.preset.spec': 'For people',
-  'opts.preset.specDesc': 'Keeps the 基本設計 layout as is and adds nothing. Use it for reading, reviews, Git or a wiki.',
+  'opts.preset.specDesc': 'Keeps the design document layout as is and adds nothing. Use it for reading, reviews, Git or a wiki.',
   'opts.preset.rag': 'For AI / RAG',
-  'opts.preset.ragDesc': 'Adds a YAML block at the top (source file, sheet, 画面ID…), splits long tables every 50 rows with the header repeated, and turns 2-column blocks into tables. Use it when the files go to NotebookLM, Claude Projects, ChatGPT, Dify or an in-house RAG.',
+  'opts.preset.ragDesc': 'Adds a YAML block at the top (source file, sheet, screen ID…), splits long tables every 50 rows with the header repeated, and turns 2-column blocks into tables. Use it when the files go to NotebookLM, Claude Projects, ChatGPT, Dify or an in-house RAG.',
   'opts.preset.customDesc': 'Custom: the options below differ from both presets.',
   'opts.output': 'Output mode',
   'opts.perSheet': 'One file per sheet',
@@ -167,6 +167,8 @@ export const en: Dict = {
   'opts.escapeHint': 'Turn off if Excel cells intentionally contain Markdown',
   'opts.vmerge': 'Vertical merges',
   'opts.vmergeAria': 'Vertical merge handling',
+  'opts.markerLang': 'Shape / chart / validation labels',
+  'opts.markerLangTitle': 'Language of the 〔…〕 labels (shapes, arrows, charts, comments, validation lists) in the Markdown',
   'opts.vmerge.repeatTitle': 'Repeat the value in the rows below (good for search / filter / AI)',
   'opts.vmerge.repeat': 'Repeat',
   'opts.vmerge.emptyTitle': 'Leave the rows below empty, like Excel',
@@ -193,7 +195,7 @@ export const en: Dict = {
   'toast.projectCreated': 'x2m.json created',
   'project.applied': 'Applying rules from x2m.json',
   'opts.note':
-    'Auto-detects 基本設計 banners, 機能ID/画面ID/テーブルID metadata, sections, No/№/項番 tables, 2-level headers, horizontal/vertical merges, ※ notes under tables and cross-sheet formulas. Shortcuts: Ctrl+O add files, Ctrl+Enter convert.',
+    'Auto-detects document banners (Basic Design / 基本設計 / Thiết kế cơ bản), function / screen / table ID metadata in English, Japanese or Vietnamese, sections, No/STT/№ tables, 2-level headers, horizontal/vertical merges, ※ notes under tables and cross-sheet formulas. Shortcuts: Ctrl+O add files, Ctrl+Enter convert.',
 
   'preview.table': 'Table {n}',
   'preview.tableLabel': 'Table: {name}',
@@ -290,7 +292,7 @@ export const en: Dict = {
     'Review this design document for anything ambiguous, missing edge conditions (validation/error handling) or contradictions between sections.',
   'ai.quick.tests': 'Generate test cases',
   'ai.quick.testsPrompt':
-    'From the document I am viewing, generate a test case table (No | Item | Precondition / Input | Steps | Expected result | Source) covering every 項目, 入力チェック, event and error case. Cite the source on every row.',
+    'From the document I am viewing, generate a test case table (No | Item | Precondition / Input | Steps | Expected result | Source) covering every field, input validation, event and error case. Cite the source on every row.',
   'ai.quick.cross': 'Cross-check',
   'ai.quick.crossPrompt':
     'Cross-check the documents in the folder: do DB table/column names, screen IDs, lengths and data types, and error codes match across files? List each mismatch with citations from both sides.',
@@ -342,7 +344,7 @@ export const en: Dict = {
   'ai.scope.active': 'Current file only',
   'ai.empty.title': 'Smart Q&A over your design documents',
   'ai.empty.body':
-    'Cross-reference Vietnamese, English and Japanese (基本設計, 画面項目, バリデーション, エラー...) with clickable source citations.',
+    'Ask about design documents in any language (English, Vietnamese, Japanese...) with clickable source citations.',
   'ai.citationTitle': 'Open {path} at "{section}"',
   'ai.modeTitle': 'Context mode: {mode}',
   'ai.mode.full': 'Full text',

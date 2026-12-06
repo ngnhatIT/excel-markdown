@@ -1,8 +1,8 @@
 /* Màn hình So sánh 新旧: hai ô chọn file (cột trái) + bảng khác biệt hai cột (giữa). */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { PATH_SEP, specDiffReport, type DiffHunk, type InlineSegment, type SpecDiff } from '../../../../shared/specDiff'
+import { PATH_SEP, specDiffLang, specDiffReport, type DiffHunk, type InlineSegment, type SpecDiff } from '../../../../shared/specDiff'
 import { revisionRows, revisionTable, type RevLang } from '../../../../shared/revision'
-import { useT } from '../../i18n'
+import { useLang, useT } from '../../i18n'
 import { baseName, cn, copyText, toast } from '../../lib/utils'
 import { btn, btnGhost, btnSm, cx, emptyBox, emptyHint, emptyP, filesAside, iconBtnDanger, paneTitle } from '../../lib/ui'
 import { IconCopy, IconFile, IconRefresh, IconSplit, IconX } from '../../components/icons'
@@ -63,11 +63,12 @@ const readAuthor = (): string => {
 /** Khung tạo dòng 改訂履歴 từ các thay đổi: điền 版数 / 改訂者, xem trước, copy Markdown hoặc TSV dán Excel. */
 function RevisionPanel({ diff, onClose }: { diff: SpecDiff; onClose: () => void }): React.ReactElement {
   const t = useT()
+  const uiLang = useLang()
   const today = new Date()
   const [version, setVersion] = useState('')
   const [author, setAuthor] = useState(readAuthor)
   const [date, setDate] = useState(`${today.getFullYear()}/${String(today.getMonth() + 1).padStart(2, '0')}/${String(today.getDate()).padStart(2, '0')}`)
-  const [lang, setLang] = useState<RevLang>('ja')
+  const [lang, setLang] = useState<RevLang>(() => specDiffLang(diff, uiLang))
   const rows = useMemo(() => revisionRows(diff, lang), [diff, lang])
   const meta = { version, date, author }
   const copy = async (format: 'md' | 'tsv'): Promise<void> => {
@@ -138,6 +139,7 @@ function RevisionPanel({ diff, onClose }: { diff: SpecDiff; onClose: () => void 
 
 export function ComparePane({ state, dragOver }: { state: CompareState; dragOver: boolean }): React.ReactElement {
   const t = useT()
+  const uiLang = useLang()
   const { slots, diff, busy, projectCfg } = state
   const [onlyChanges, setOnlyChanges] = useState(true)
   const [expanded, setExpanded] = useState<ReadonlySet<number>>(new Set())
@@ -191,10 +193,10 @@ export function ComparePane({ state, dragOver }: { state: CompareState; dragOver
   const sectionsChanged = sum ? sum.sectionsAdded + sum.sectionsRemoved + sum.sectionsChanged : 0
   const names = { oldName: slots.old.path ? baseName(slots.old.path) : '', newName: slots.new.path ? baseName(slots.new.path) : '' }
 
-  const report = (): string => (diff ? specDiffReport(diff, names) : '')
+  const report = (): string => (diff ? specDiffReport(diff, names, specDiffLang(diff, uiLang)) : '')
   const exportReport = async (): Promise<void> => {
     try {
-      const path = await window.api.saveMarkdown(`${names.newName.replace(/\.[^.]+$/, '')}_変更レポート`, report())
+      const path = await window.api.saveMarkdown(`${names.newName.replace(/\.[^.]+$/, '')}_${t('file.report')}`, report())
       if (path) toast(t('compare.saved', { path }))
     } catch (err) {
       toast(err instanceof Error ? err.message : String(err), 'err')

@@ -731,9 +731,8 @@ export function PreviewPane({
                   onClick={() => setTrTarget({ label: item.label, source: item.kind === 'table' ? (item.mdBlock ?? '') : sectionMarkdown(md, item.domIndex) })}
                   title={t('tr.section')}
                   aria-label={`${t('tr.section')}: ${item.label}`}
-                  lang="ja"
                 >
-                  訳
+                  ⇄
                 </button>
                 {item.kind === 'table' && item.tsvBlock && (
                   <button

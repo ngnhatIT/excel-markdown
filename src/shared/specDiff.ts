@@ -8,6 +8,7 @@
  * - Dòng trống bỏ qua (không so, không có trong hunks). */
 import { isDelimRow } from './mdLines'
 import { normRule, type ProjectRules } from './projectConfig'
+import { detectTextLang } from './translate'
 
 /* --------------------------------- Myers --------------------------------- */
 
@@ -365,8 +366,8 @@ export interface SpecDiff {
 
 /* ------------------------------- So sánh bảng ------------------------------- */
 
-const ORD_RE = /^(No\.?|№|項番|#)$/i
-const ID_PRIORITY = [/^ID$/i, /^項目ID$/i, /^物理名$/, /^項目名$/]
+const ORD_RE = /^(No\.?|№|項番|#|STT|Seq\.?)$/i
+const ID_PRIORITY = [/^ID$/i, /^(?:項目ID|Item\s*ID|Field\s*ID|Mã hạng mục)$/i, /^(?:物理名|Physical\s*name|Column\s*name|Tên vật lý)$/i, /^(?:項目名|Item\s*name|Field\s*name|Tên hạng mục)$/i]
 
 interface Ctx {
   path: string
@@ -643,47 +644,81 @@ function esc(s: string): string {
   return s.replace(/\\?\|/g, '\\|').replace(/\r\n|\r|\n/g, '<br>')
 }
 
-/** Báo cáo thay đổi dạng Markdown (bảng `| 場所 | 項目 | 旧 | 新 |` cho mỗi mục thay đổi). */
-export function specDiffReport(diff: SpecDiff, names: { oldName: string; newName: string }): string {
+const REPORT = {
+  ja: {
+    title: '新旧比較レポート', old: '旧', new: '新', sections: 'セクション', rows: '表の行', lines: 'テキスト行',
+    add: '追加', del: '削除', chg: '変更', move: '移動', none: '変更はありません。', top: '(冒頭)',
+    added: '追加されたセクション', removed: '削除されたセクション', changed: '変更されたセクション',
+    head: ['場所', '項目', '旧', '新'], row: '行', col: '列', rowAdd: '(行追加)', rowDel: '(行削除)', rowMove: '(行移動)', oldLine: '旧L', text: 'テキスト',
+  },
+  vi: {
+    title: 'Báo cáo so sánh cũ / mới', old: 'Cũ', new: 'Mới', sections: 'Mục', rows: 'Dòng bảng', lines: 'Dòng chữ',
+    add: 'thêm', del: 'xóa', chg: 'sửa', move: 'di chuyển', none: 'Không có thay đổi.', top: '(đầu tài liệu)',
+    added: 'Mục được thêm', removed: 'Mục bị xóa', changed: 'Mục thay đổi',
+    head: ['Vị trí', 'Hạng mục', 'Cũ', 'Mới'], row: 'Dòng ', col: 'Cột ', rowAdd: '(thêm dòng)', rowDel: '(xóa dòng)', rowMove: '(di chuyển dòng)', oldLine: 'cũ L', text: 'Văn bản',
+  },
+  en: {
+    title: 'Old / new comparison report', old: 'Old', new: 'New', sections: 'Sections', rows: 'Table rows', lines: 'Text lines',
+    add: 'added', del: 'removed', chg: 'changed', move: 'moved', none: 'No changes.', top: '(top)',
+    added: 'Added sections', removed: 'Removed sections', changed: 'Changed sections',
+    head: ['Location', 'Item', 'Old', 'New'], row: 'Row ', col: 'Column ', rowAdd: '(row added)', rowDel: '(row removed)', rowMove: '(row moved)', oldLine: 'old L', text: 'Text',
+  },
+}
+export type ReportLang = keyof typeof REPORT
+
+/** Ngôn ngữ của tài liệu đang so (theo heading và chữ thay đổi): ja / vi / en. */
+export function specDiffLang(diff: SpecDiff, fallback: ReportLang = 'ja'): ReportLang {
+  const sample = diff.sections
+    .flatMap((x) => [x.path, ...x.lines.map((l) => l.newText ?? l.oldText ?? '')])
+    .join(' ')
+    .slice(0, 4000)
+  return sample.trim() ? detectTextLang(sample) : fallback
+}
+
+/** Báo cáo thay đổi dạng Markdown (bảng `| 場所 | 項目 | 旧 | 新 |` cho mỗi mục thay đổi), theo ngôn ngữ `lang`. */
+export function specDiffReport(diff: SpecDiff, names: { oldName: string; newName: string }, lang: ReportLang = specDiffLang(diff)): string {
+  const T = REPORT[lang]
   const s = diff.summary
   const out: string[] = [
-    '# 新旧比較レポート',
+    `# ${T.title}`,
     '',
-    `- **旧**: ${names.oldName}`,
-    `- **新**: ${names.newName}`,
-    `- **セクション**: 追加 ${s.sectionsAdded} / 削除 ${s.sectionsRemoved} / 変更 ${s.sectionsChanged}`,
-    `- **表の行**: 追加 ${s.rowsAdded} / 削除 ${s.rowsRemoved} / 変更 ${s.rowsChanged} / 移動 ${s.rowsMoved}`,
-    `- **テキスト行**: 追加 ${s.linesAdded} / 削除 ${s.linesRemoved} / 変更 ${s.linesChanged}`,
+    `- **${T.old}**: ${names.oldName}`,
+    `- **${T.new}**: ${names.newName}`,
+    `- **${T.sections}**: ${T.add} ${s.sectionsAdded} / ${T.del} ${s.sectionsRemoved} / ${T.chg} ${s.sectionsChanged}`,
+    `- **${T.rows}**: ${T.add} ${s.rowsAdded} / ${T.del} ${s.rowsRemoved} / ${T.chg} ${s.rowsChanged} / ${T.move} ${s.rowsMoved}`,
+    `- **${T.lines}**: ${T.add} ${s.linesAdded} / ${T.del} ${s.linesRemoved} / ${T.chg} ${s.linesChanged}`,
     '',
   ]
-  if (diff.sections.length === 0) return out.concat('変更はありません。', '').join('\n')
-  const label = (p: string): string => p || '(冒頭)'
+  if (diff.sections.length === 0) return out.concat(T.none, '').join('\n')
+  const label = (p: string): string => p || T.top
   const list = (kind: 'add' | 'del', title: string): void => {
     const secs = diff.sections.filter((x) => x.kind === kind)
     if (secs.length === 0) return
     out.push(`## ${title}`, '')
-    for (const x of secs) out.push(`- ${label(x.path)} (${kind === 'add' ? '新' : '旧'} L${kind === 'add' ? x.newLine : x.oldLine})`)
+    for (const x of secs) out.push(`- ${label(x.path)} (${kind === 'add' ? T.new : T.old} L${kind === 'add' ? x.newLine : x.oldLine})`)
     out.push('')
   }
-  list('add', '追加されたセクション')
-  list('del', '削除されたセクション')
+  list('add', T.added)
+  list('del', T.removed)
   const changed = diff.sections.filter((x) => x.kind === 'change')
-  if (changed.length) out.push('## 変更されたセクション', '')
+  if (changed.length) out.push(`## ${T.changed}`, '')
   for (const x of changed) {
-    out.push(`### ${x.oldPath !== undefined ? `${label(x.oldPath)} → ${label(x.path)}` : label(x.path)}`, '', '| 場所 | 項目 | 旧 | 新 |', '|---|---|---|---|')
+    out.push(`### ${x.oldPath !== undefined ? `${label(x.oldPath)} → ${label(x.path)}` : label(x.path)}`, '', `| ${T.head.join(' | ')} |`, '|---|---|---|---|')
     const entries: { at: number; cells: string[] }[] = []
-    const where = (k: string): string => (x.path ? x.path + PATH_SEP + k : k)
+    // Khóa `行N` / tên cột thay thế `列N` là định dạng nội bộ (revision.ts đọc lại): chỉ dịch lúc in báo cáo
+    const local = (k: string): string => k.replace(/^行(\d+)$/, `${T.row}$1`).replace(/^列(\d+)$/, `${T.col}$1`)
+    const where = (k: string): string => (x.path ? x.path + PATH_SEP + local(k) : local(k))
     for (const r of x.rows) {
       const at = r.newLine ?? r.oldLine ?? 0
-      if (r.kind === 'add') entries.push({ at, cells: [where(r.key), '(行追加)', '', (r.newCells ?? []).join(' | ')] })
-      else if (r.kind === 'del') entries.push({ at, cells: [where(r.key), '(行削除)', (r.oldCells ?? []).join(' | '), ''] })
-      else if (r.kind === 'move') entries.push({ at, cells: [where(r.key), '(行移動)', `L${r.oldLine}`, `L${r.newLine}`] })
-      for (const c of r.cells) entries.push({ at, cells: [where(r.key), c.column, c.old, c.new] })
+      if (r.kind === 'add') entries.push({ at, cells: [where(r.key), T.rowAdd, '', (r.newCells ?? []).join(' | ')] })
+      else if (r.kind === 'del') entries.push({ at, cells: [where(r.key), T.rowDel, (r.oldCells ?? []).join(' | '), ''] })
+      else if (r.kind === 'move') entries.push({ at, cells: [where(r.key), T.rowMove, `L${r.oldLine}`, `L${r.newLine}`] })
+      for (const c of r.cells) entries.push({ at, cells: [where(r.key), local(c.column), c.old, c.new] })
     }
     for (const l of x.lines) {
       entries.push({
         at: l.newLine ?? l.oldLine ?? 0,
-        cells: [where(l.newLine !== undefined ? `L${l.newLine}` : `旧L${l.oldLine}`), 'テキスト', l.oldText ?? '', l.newText ?? ''],
+        cells: [where(l.newLine !== undefined ? `L${l.newLine}` : `${T.oldLine}${l.oldLine}`), T.text, l.oldText ?? '', l.newText ?? ''],
       })
     }
     entries.sort((p, q) => p.at - q.at) // sort ổn định: hàng và các ô của nó giữ thứ tự

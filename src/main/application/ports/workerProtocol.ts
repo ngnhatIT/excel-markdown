@@ -8,7 +8,7 @@ export type WorkerRequest =
   | { id: number; type: 'preview'; path: string; sheet: string; options: ConvertOptions }
   | { id: number; type: 'convert'; path: string; sheets: string[]; options: ConvertOptions }
   // Markdown cả workbook để so sánh 新旧 (data: string)
-  | { id: number; type: 'workbookMarkdown'; path: string }
+  | { id: number; type: 'workbookMarkdown'; path: string; labels?: { metaLabels?: string[]; markerLang?: ConvertOptions['markerLang'] } }
   // Word (.docx) -> Markdown để so sánh 新旧 (data: string); xử lý bất đồng bộ ở worker.ts, không qua handleRequest
   | { id: number; type: 'docxMarkdown'; path: string }
 

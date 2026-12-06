@@ -17,6 +17,7 @@ describe('expandViJaQueryTerms + 用語集 dự án', () => {
       { ja: '番号', vi: 'số', en: 'no', note: '' },
     ])
     expect(projectGlossary()).toHaveLength(2)
-    expect(expandViJaQueryTerms('tạo hóa đơn số mới')).toEqual(['請求'])
+    // Khớp 'hóa đơn' -> thêm cách viết ja + en (tài liệu tiếng Anh cũng tìm được); 'số' < 3 ký tự bỏ qua
+    expect(expandViJaQueryTerms('tạo hóa đơn số mới')).toEqual(['請求', 'invoice'])
   })
 })

@@ -167,6 +167,8 @@ export const ja: Dict = {
   'opts.escapeHint': 'Excel のセルに意図的に Markdown 記法を書いている場合はオフ',
   'opts.vmerge': '縦方向の結合セル',
   'opts.vmergeAria': '縦結合セルの扱い',
+  'opts.markerLang': '図形・グラフ・入力規則のラベル',
+  'opts.markerLangTitle': 'Markdown に出力する〔…〕ラベル（図形・矢印・グラフ・コメント・入力規則）の言語',
   'opts.vmerge.repeatTitle': '下の行にも値を繰り返す（検索 / 絞り込み / AI 向け）',
   'opts.vmerge.repeat': '値を繰り返す',
   'opts.vmerge.emptyTitle': 'Excel の見た目どおり下の行を空欄にする',

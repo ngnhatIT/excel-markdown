@@ -24,7 +24,7 @@ export function handleRequest(src: WorkbookSource, req: WorkerRequest): WorkerRe
         const wb = src.get(req.path)
         const md = convertSheetInWorkbook(wb, req.sheet, req.options)
         if (req.options.frontMatter && md.trim() !== '') {
-          const extra = extractSheetMeta(wb.Sheets[req.sheet], req.sheet)
+          const extra = extractSheetMeta(wb.Sheets[req.sheet], req.sheet, req.options.metaLabels)
           const fm = frontMatter({ source: basename(req.path), sheet: req.sheet, ...extra })
           return { id: req.id, ok: true, data: fm + md }
         }
@@ -33,7 +33,7 @@ export function handleRequest(src: WorkbookSource, req: WorkerRequest): WorkerRe
       case 'convert':
         return { id: req.id, ok: true, data: convertSheetsInWorkbook(src.get(req.path), req.sheets, req.options) }
       case 'workbookMarkdown':
-        return { id: req.id, ok: true, data: workbookMarkdownForDiff(src.get(req.path)) }
+        return { id: req.id, ok: true, data: workbookMarkdownForDiff(src.get(req.path), req.labels) }
       default:
         throw new Error('Yêu cầu không hợp lệ: ' + String((req as { type?: unknown }).type))
     }

@@ -1,10 +1,10 @@
 /* テーブル定義書 → DDL / JSON / ER: popover của nút DDL trên chip bảng và hộp thoại sơ đồ ER của cả file. */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { SQL_DIALECTS, toAlterSql, toDDL, toErMermaid, toJson, type SqlDialect, type TableDef } from '../../../shared/tableDef'
+import { SQL_DIALECTS, tableDefLang, toAlterSql, toDDL, toErMermaid, toJson, type SqlDialect, type TableDef } from '../../../shared/tableDef'
 import { renderMermaidIn } from '../lib/mermaid'
 import { btnGhost, btnSm, cx, input } from '../lib/ui'
-import { useT } from '../i18n'
+import { useLang, useT } from '../i18n'
 import { useFocusTrap } from '../lib/focusTrap'
 
 const DIALECT_KEY = 'x2m.ddlDialect'
@@ -160,9 +160,10 @@ export function ErDialog({ defs, onClose, onCopy }: { defs: TableDef[]; onClose:
 /** ALTER TABLE đưa CSDL từ テーブル定義 của bản cũ sang bản mới (màn hình So sánh 新旧). */
 export function AlterDialog({ oldDefs, newDefs, onClose, onCopy }: { oldDefs: TableDef[]; newDefs: TableDef[]; onClose: () => void; onCopy: Copy }): React.ReactElement {
   const t = useT()
+  const uiLang = useLang()
   const ref = useRef<HTMLDivElement | null>(null)
   const [dialect, setDialect] = useState<SqlDialect>(loadDialect)
-  const sql = useMemo(() => toAlterSql(oldDefs, newDefs, dialect), [oldDefs, newDefs, dialect])
+  const sql = useMemo(() => toAlterSql(oldDefs, newDefs, dialect, tableDefLang(newDefs.length ? newDefs : oldDefs, uiLang)), [oldDefs, newDefs, dialect, uiLang])
   useDismiss(ref, onClose)
   useFocusTrap(ref)
   return createPortal(

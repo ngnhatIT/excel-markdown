@@ -116,7 +116,7 @@ export function SelectionTranslate({ containerRef }: { containerRef: React.RefOb
         onClick={() => openPopup(anchor)}
         title={t('tr.buttonTitle')}
       >
-        <span aria-hidden="true">訳</span> {t('tr.button')}
+        <span aria-hidden="true">⇄</span> {t('tr.button')}
       </button>,
       document.body
     )

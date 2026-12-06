@@ -3,6 +3,7 @@
  * テーブル定義 (parseTableDefs), chỗ nhắc tới bảng / cột / 画面ID ở nơi khác, và lỗi nhất quán.
  * Dùng chung main (IPC) + renderer. Dữ liệu không tin cậy: mọi thứ đều có giới hạn. */
 import { findGlossaryRel, parseGlossary } from './glossary'
+import { ARROW_MARK_RE } from './markers'
 import { atxHeading, fenceAfter, isDelimRow } from './mdLines'
 import type { ProjectRules } from './projectConfig'
 import { ambiguousIssues, itemLengthIssues } from './specChecks'
@@ -10,8 +11,8 @@ import { crudOpsOf } from './specCrud'
 import { splitTableRow } from './specDiff'
 import { parseTableDefs, type TableColumn, type TableDef } from './tableDef'
 import {
-  ARROW_SPLIT, CRUD_ORDER, FILE_EXT, MAX_LINE, META_RE, MIN_NAME, SCREEN_ID_LABELS, SCREEN_NAME_LABELS, SPEC_MAX_DOCS, SPEC_MAX_REFS, TOKEN_RE,
-  TRANSITION_LABELS, isAscii, isDecision, isItemHeader, itemColumns, ownerScreen, lineInfo, normLabel, normName, plain, snippetOf, splitEndpoint, splitLabel, stripFormula, typeSig, up,
+  ARROW_SPLIT, CRUD_ORDER, FILE_EXT, FUNC_ID_LABELS, FUNC_NAME_LABELS, MAX_LINE, META_RE, MIN_NAME, SCREEN_ID_LABELS, SCREEN_NAME_LABELS, SPEC_MAX_DOCS, SPEC_MAX_REFS, TOKEN_RE,
+  TRANSITION_LABELS, USAGE_ID_LABELS, USAGE_KIND_LABELS, USAGE_NAME_LABELS, isAscii, isDecision, isItemHeader, itemColumns, ownerScreen, lineInfo, normLabel, normName, plain, snippetOf, splitEndpoint, splitLabel, stripFormula, typeSig, up,
   type CrudOp, type DocInfo, type SpecDoc, type SpecIndex, type SpecIssue, type SpecLoc, type SpecNode, type SpecProject, type SpecRef, type SpecRefKind,
   type SpecScreen, type SpecTransition, type TableUsage,
 } from './specCore'
@@ -24,13 +25,8 @@ export * from './specImpact'
 
 /* ---------------------------- テーブル編集仕様 ---------------------------- */
 
-const FUNC_ID_LABELS = new Set(['機能id', 'functionid', 'mã chức năng'].map(normLabel))
-const FUNC_NAME_LABELS = new Set(['機能名', 'functionname', 'tên chức năng'].map(normLabel))
-const USAGE_ID_LABELS = new Set(['テーブルid', 'tableid', 'mã bảng'].map(normLabel))
-const USAGE_NAME_LABELS = new Set(['テーブル名', 'tablename', 'tên bảng'].map(normLabel))
-const USAGE_KIND_LABELS = new Set(['更新種別', '処理種別', 'アクセス種別', 'crud', 'loại cập nhật'].map(normLabel))
-const USAGE_PHYS = new Set(['項目名', '物理名', 'カラム名', '項目物理名', 'カラム物理名', 'column', 'columnname'].map(normLabel))
-const USAGE_LOGI = new Set(['項目名(日本語)', '論理名', '項目論理名', 'カラム論理名'].map(normLabel))
+const USAGE_PHYS = new Set(['項目名', '物理名', 'カラム名', '項目物理名', 'カラム物理名', 'column', 'columnname', 'physicalname', 'têncột'].map(normLabel))
+const USAGE_LOGI = new Set(['項目名(日本語)', '論理名', '項目論理名', 'カラム論理名', 'logicalname', 'tênlogic'].map(normLabel))
 const USAGE_SRC = new Set(['入力元情報', '入力元テーブル', 'source', 'nguồn'].map(normLabel))
 /** Mọi bộ nhãn meta mà chỉ mục dùng: nhãn có sẵn + nhãn dự án (x2m.json `rules.labels`, `screenIdLabels`, `transitionLabels`). */
 interface LabelSets {
@@ -78,7 +74,7 @@ function parseUsages(rel: string, lines: string[], heading: string[], section: n
     const nf = fenceAfter(pf, l)
     if (nf !== undefined) pf = nf
     if (pf || nf !== undefined) return
-    if (/^\s*>.*全文削除/.test(l) || /^\s*[^|\-*+\s>][^|]{0,30}全文削除\s*$/.test(l)) deleted.add(section[i])
+    if (/^\s*>.*(?:全文削除|deleted in full|section deleted|xóa toàn bộ)/i.test(l) || /^\s*[^|\-*+\s>][^|]{0,30}(?:全文削除|deleted in full|section deleted|xóa toàn bộ)\s*$/i.test(l)) deleted.add(section[i])
     const m = META_RE.exec(plain(l))
     if (m && L.usageId.has(normLabel(m[1]))) usageSec.add(section[i])
   })
@@ -232,7 +228,7 @@ export function buildSpecIndex(input: SpecDoc[], project?: SpecProject, opts: { 
         pendingName = ''
       }
       const text = plain(line)
-      const arrow = /〔矢印〕\s*(.+)$/.exec(text)
+      const arrow = ARROW_MARK_RE.exec(text)
       if (arrow) {
         chainEnd = ''
         const { text: body, label } = splitLabel(arrow[1])

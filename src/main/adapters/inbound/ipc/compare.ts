@@ -1,6 +1,9 @@
 /* IPC so sánh 新旧: đọc một file (Excel hoặc Markdown) thành Markdown để renderer diff (shared/specDiff.ts).
  * Excel đọc trong worker riêng (khởi động lười): so sánh file lớn không chặn preview / convert. */
+import { dirname } from 'node:path'
 import { ipcMain } from 'electron'
+import { projectMetaLabels } from '../../../../shared/projectConfig'
+import { findProjectConfig } from '../../outbound/projectConfigFile'
 import { errorCode } from '../../../domain/errors'
 import { isDocxPath, isExcelPath, isMarkdownPath } from '../../../domain/guards'
 import { ConverterWorker } from '../../outbound/converterWorker'
@@ -17,7 +20,9 @@ export function registerCompareIpc(workerEntry: string): void {
   ipcMain.handle('compare:read', async (_e, path: unknown) => {
     try {
       if (isExcelPath(path)) {
-        return { ok: true, data: await worker.request<string>({ type: 'workbookMarkdown', path: path as string }) }
+        const cfg = await findProjectConfig(dirname(path as string))
+        const labels = cfg ? { metaLabels: projectMetaLabels(cfg.config.rules), markerLang: cfg.config.convert.markerLang } : undefined
+        return { ok: true, data: await worker.request<string>({ type: 'workbookMarkdown', path: path as string, labels }) }
       }
       if (isDocxPath(path)) return { ok: true, data: await worker.request<string>({ type: 'docxMarkdown', path: path as string }) }
       if (isMarkdownPath(path)) return { ok: true, data: await readMarkdownFile(path as string) }

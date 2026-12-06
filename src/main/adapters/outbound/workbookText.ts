@@ -8,9 +8,10 @@ import { readWorkbook } from './xlsxFiles'
 
 /** Mọi sheet kể cả sheet ẩn và `DEL_`, không tiêu đề tên file (git đưa file tạm tên ngẫu nhiên),
  * ảnh thành tên + sha1 nội dung để đổi ảnh cũng hiện trong diff. Nhận đường dẫn hoặc workbook đã parse (cache worker). */
-export function workbookMarkdownForDiff(file: string | WorkBook): string {
+export function workbookMarkdownForDiff(file: string | WorkBook, labels: Pick<ConvertOptions, 'metaLabels' | 'markerLang'> = {}): string {
   const wb = typeof file === 'string' ? readWorkbook(file) : file
-  const opts: ConvertOptions = { ...DEFAULT_OPTIONS, skipDelSheets: false }
+  // Nhãn của dự án (x2m.json): chỉ nhãn meta và ngôn ngữ nhãn 〔…〕; tùy chọn khác giữ cố định để diff ổn định
+  const opts: ConvertOptions = { ...DEFAULT_OPTIONS, skipDelSheets: false, metaLabels: labels.metaLabels, markerLang: labels.markerLang ?? DEFAULT_OPTIONS.markerLang }
   const names = listSheetsInWorkbook(wb, false).map((s) => s.name)
   return (
     convertSheetsInWorkbook(wb, names, opts)

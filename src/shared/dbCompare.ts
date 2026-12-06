@@ -1,6 +1,7 @@
 /* So テーブル定義 trong tài liệu với DB thật qua `schema.json` do `tbls out -t json` sinh ra (không cần driver DB).
  * Thuần: nhận chuỗi JSON, trả báo cáo. Không đoán: kiểu tài liệu không phải kiểu SQL quen thì bỏ qua phần kiểu. */
 import type { TableDef } from './tableDef'
+import type { TranslateLang as DocLang } from './translate'
 
 export interface DbDiffRow {
   table: string
@@ -93,15 +94,26 @@ export function compareWithDb(docs: TableDef[], dbJson: string): DbDiffRow[] {
   return rows
 }
 
-const KIND_JA: Record<DbDiffRow['kind'], string> = {
-  'table-doc-only': 'DBに無いテーブル', 'table-db-only': 'ドキュメントに無いテーブル', 'col-doc-only': 'DBに無い列',
-  'col-db-only': 'ドキュメントに無い列', type: '型の不一致', null: 'NULL可否の不一致',
+const DB_TEXT: Record<DocLang, { title: string; none: string; count: string; head: string[]; kind: Record<DbDiffRow['kind'], string> }> = {
+  ja: {
+    title: 'ドキュメント ↔ DB 差分', none: '差分なし。', count: '件', head: ['種別', 'テーブル', '列', 'ドキュメント', 'DB'],
+    kind: { 'table-doc-only': 'DBに無いテーブル', 'table-db-only': 'ドキュメントに無いテーブル', 'col-doc-only': 'DBに無い列', 'col-db-only': 'ドキュメントに無い列', type: '型の不一致', null: 'NULL可否の不一致' },
+  },
+  vi: {
+    title: 'Chênh lệch tài liệu ↔ DB', none: 'Không có chênh lệch.', count: 'mục', head: ['Loại', 'Bảng', 'Cột', 'Tài liệu', 'DB'],
+    kind: { 'table-doc-only': 'Bảng không có trong DB', 'table-db-only': 'Bảng không có trong tài liệu', 'col-doc-only': 'Cột không có trong DB', 'col-db-only': 'Cột không có trong tài liệu', type: 'Lệch kiểu', null: 'Lệch NULL' },
+  },
+  en: {
+    title: 'Document ↔ DB differences', none: 'No differences.', count: 'items', head: ['Kind', 'Table', 'Column', 'Document', 'DB'],
+    kind: { 'table-doc-only': 'Table missing in DB', 'table-db-only': 'Table missing in document', 'col-doc-only': 'Column missing in DB', 'col-db-only': 'Column missing in document', type: 'Type mismatch', null: 'Nullability mismatch' },
+  },
 }
 
-export function dbDiffMarkdown(rows: DbDiffRow[]): string {
-  if (rows.length === 0) return '# ドキュメント ↔ DB 差分\n\n差分なし。\n'
+export function dbDiffMarkdown(rows: DbDiffRow[], lang: DocLang): string {
+  const T = DB_TEXT[lang]
+  if (rows.length === 0) return `# ${T.title}\n\n${T.none}\n`
   const cell = (s: string): string => s.replace(/\|/g, '\\|')
-  const lines = ['# ドキュメント ↔ DB 差分', '', `${rows.length} 件`, '', '| 種別 | テーブル | 列 | ドキュメント | DB |', '|---|---|---|---|---|']
-  for (const r of rows) lines.push(`| ${KIND_JA[r.kind]} | ${cell(r.table)} | ${cell(r.column)} | ${cell(r.doc)} | ${cell(r.db)} |`)
+  const lines = [`# ${T.title}`, '', `${rows.length} ${T.count}`, '', `| ${T.head.join(' | ')} |`, '|---|---|---|---|---|']
+  for (const r of rows) lines.push(`| ${T.kind[r.kind]} | ${cell(r.table)} | ${cell(r.column)} | ${cell(r.doc)} | ${cell(r.db)} |`)
   return lines.join('\n') + '\n'
 }

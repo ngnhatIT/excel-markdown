@@ -78,7 +78,7 @@ export function translatePrompt(text: string, target: TranslateLang, terms: read
   const clean = (s: string): string => s.replace(/[<>\r\n]+/g, ' ').trim()
   const termLines = terms
     .slice(0, MAX_PROMPT_TERMS)
-    .map((e) => `- ${[['ja', e.ja], ['vi', e.vi], ['en', e.en]].filter(([, v]) => clean(v)).map(([k, v]) => `${k}: ${clean(v)}`).join(' = ')}`)
+    .map((e) => `- ${([['ja', e.ja], ['vi', e.vi], ['en', e.en], ...Object.entries(e.extra ?? {})] as [string, string][]).filter(([, v]) => clean(v)).map(([k, v]) => `${clean(k)}: ${clean(v)}`).join(' = ')}`)
   const system = [
     `You are a professional translator for software specification documents (Japanese 基本設計書 / 画面設計書 / テーブル定義書, Vietnamese and English).`,
     `Translate the text inside <source> into ${LANG_NAME[target]}.`,

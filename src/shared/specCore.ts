@@ -17,8 +17,10 @@ export const MAX_LINE = 20_000
 export const MIN_NAME = 3
 /** Tối đa cảnh báo `ambiguous-term` (tài liệu viết mơ hồ hàng loạt không làm ngập danh sách) */
 export const MAX_AMBIGUOUS = 500
-/** Cách viết mơ hồ trong 設計書 cần chốt. `等` loại các từ ghép thường gặp (同等, 平等, 等しい, 等号...). */
-export const AMBIGUOUS_RE = /など|適宜|原則|要確認|検討中|未定|(?<![A-Za-z0-9])TB[DC](?![A-Za-z0-9])|(?<![同平均対上高初中劣優何])等(?![しい号級価分式])/
+/** Cách viết mơ hồ trong 設計書 cần chốt (ja / en / vi). `等` loại các từ ghép thường gặp (同等, 平等, 等しい, 等号...).
+ * Từ riêng của dự án: x2m.json `rules.ambiguousWords`. */
+export const AMBIGUOUS_RE =
+  /など|適宜|原則|要確認|検討中|未定|(?<![A-Za-z0-9])(?:TB[DCA])(?![A-Za-z0-9])|(?<![同平均対上高初中劣優何])等(?![しい号級価分式])|(?<![\p{L}\d/])(?:etc\.|and so on|as appropriate|to be (?:confirmed|determined|decided)|v\.v\.?|vân vân|tùy trường hợp|chưa xác định|chưa quyết định|cần xác nhận|đang xem xét)(?![\p{L}\d])/iu
 
 export interface SpecDoc {
   /** Đường dẫn tương đối trong thư mục, phân cách `/` */
@@ -180,8 +182,12 @@ export const plain = (s: string): string =>
 
 /** Nhãn meta để so alias: NFKC, chữ thường, bỏ khoảng trắng / `*` / `_`. */
 export const normLabel = (s: string): string => s.normalize('NFKC').toLowerCase().replace(/[\s*_`]/g, '')
-/** Tên màn hình để so: NFKC, bỏ khoảng trắng, bỏ đuôi 画面 (`顧客検索画面` ≡ `顧客検索`). */
-export const normName = (s: string): string => s.normalize('NFKC').replace(/\s+/g, '').replace(/画面$/, '').toLowerCase()
+/** Tên màn hình để so: NFKC, bỏ khoảng trắng, bỏ chữ "màn hình" (`顧客検索画面` ≡ `顧客検索`, `Login Screen` ≡ `Login`, `Màn hình đăng nhập` ≡ `đăng nhập`). */
+export const normName = (s: string): string => {
+  const k = s.normalize('NFKC').replace(/\s+/g, '').toLowerCase()
+  const short = k.replace(/(?:画面|screen)$/, '').replace(/^mànhình/, '')
+  return short || k
+}
 /** Khóa so tên vật lý: chữ ASCII không phân biệt hoa thường, CJK giữ nguyên. */
 export const up = (s: string): string => s.normalize('NFKC').toUpperCase()
 
@@ -192,6 +198,13 @@ export const META_RE = /^\s*[-*+]\s+(?:\*\*)?([^*:：|]{1,40}?)(?:\*\*)?\s*[:：
 export const SCREEN_ID_LABELS = new Set(['画面id', '画面番号', 'screenid', 'mã màn hình', 'id màn hình'].map(normLabel))
 export const SCREEN_NAME_LABELS = new Set(['画面名', '画面名称', 'screenname', 'tên màn hình'].map(normLabel))
 export const TRANSITION_LABELS = new Set(['画面遷移', 'screentransition', 'chuyển màn hình', 'luồng màn hình'].map(normLabel))
+/** Ô banner loại tài liệu ở đầu sheet (converter ra `> 基本設計：tên`; RAG đọc lại làm tiêu đề) */
+export const DOC_KIND_LABELS = new Set(['基本設計', '詳細設計', '外部設計', '内部設計', 'Basic Design', 'Detailed Design', 'Thiết kế cơ bản', 'Thiết kế chi tiết'].map(normLabel))
+export const FUNC_ID_LABELS = new Set(['機能id', 'functionid', 'mã chức năng'].map(normLabel))
+export const FUNC_NAME_LABELS = new Set(['機能名', 'functionname', 'tên chức năng'].map(normLabel))
+export const USAGE_ID_LABELS = new Set(['テーブルid', 'tableid', 'mã bảng'].map(normLabel))
+export const USAGE_NAME_LABELS = new Set(['テーブル名', 'tablename', 'tên bảng'].map(normLabel))
+export const USAGE_KIND_LABELS = new Set(['更新種別', '処理種別', 'アクセス種別', 'crud', 'loại cập nhật'].map(normLabel))
 export const ARROW_SPLIT = /\s*(→|->|⇒|=>|⟶|➡|↔|<->)\s*/
 export const ID_LIKE = /^[A-Za-z][A-Za-z0-9]*\d[A-Za-z0-9_-]*$/
 /** Định danh ASCII (có thể có `.` / `-`): bảng, cột, `TBL.COL`, 画面ID */

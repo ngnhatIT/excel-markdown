@@ -5,7 +5,7 @@ import { buildQaRows, QA_LANGS, qaCategoryLabel, qaLang, qaTable, type QaLang } 
 import type { SpecIndex } from '../../../../shared/specIndex'
 import { tableText } from '../../../../shared/specIndex'
 import { ExportBar } from '../../components/ExportBar'
-import { useT } from '../../i18n'
+import { useLang, useT } from '../../i18n'
 import { emptyHint } from '../../lib/ui'
 import { cn } from '../../lib/utils'
 
@@ -13,7 +13,8 @@ const LANG_CHIP: Record<QaLang, string> = { ja: '日本語', vi: 'VI', en: 'EN' 
 
 export function SpecQa({ index, onOpen }: { index: SpecIndex; onOpen: (rel: string, heading: string, term: string, line?: number) => void }): React.ReactElement {
   const t = useT()
-  const [lang, setLang] = useState<QaLang>(() => qaLang(index))
+  const uiLang = useLang()
+  const [lang, setLang] = useState<QaLang>(() => qaLang(index, uiLang))
   const [specOnly, setSpecOnly] = useState(false)
   const all = useMemo(() => buildQaRows(index, lang), [index, lang])
   // Đánh số lại khi lọc để bảng dán vào Excel liền mạch
@@ -37,7 +38,7 @@ export function SpecQa({ index, onOpen }: { index: SpecIndex; onOpen: (rel: stri
           <input type="checkbox" className="size-3.5 accent-accent" checked={specOnly} onChange={(e) => setSpecOnly(e.target.checked)} />
           {t('sm.qa.specOnly')}
         </label>
-        {rows.length > 0 && <ExportBar md={() => tableText(table, 'md')} tsv={() => tableText(table, 'tsv')} name="質問票" label={t('sm.tab.qa')} />}
+        {rows.length > 0 && <ExportBar md={() => tableText(table, 'md')} tsv={() => tableText(table, 'tsv')} name={t('file.qa')} label={t('sm.tab.qa')} />}
       </div>
       <p className={cn(emptyHint, 'm-0 max-w-[90ch] leading-relaxed')}>{t('sm.qa.hint')}</p>
       {rows.length === 0 ? (

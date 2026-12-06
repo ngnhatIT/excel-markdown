@@ -7,38 +7,53 @@ import * as XLSX from 'xlsx'
 import type { ConvertOptions, VerticalMergeMode } from '../../../shared/types'
 import { richRuns, sheetExtras, type SheetExtras } from './cellExtras'
 import { sheetDrawings, type DrawingItem } from './drawings'
+import {
+  DOC_KIND_LABELS, FUNC_ID_LABELS, FUNC_NAME_LABELS, SCREEN_ID_LABELS, SCREEN_NAME_LABELS, TRANSITION_LABELS, USAGE_ID_LABELS, USAGE_KIND_LABELS, USAGE_NAME_LABELS, normLabel,
+} from '../../../shared/specCore'
+import { chartTypeName, MARKER_LANGS, MARKERS, seriesName, type MarkerLang } from '../../../shared/markers'
 import { ASSET_TOKEN, SHEET_TOKEN, escapeMarkdownInline, inlineAssets, linkSheets, type SheetResult } from './output'
 
 // Giữ API cũ: test và code cũ import các hàm này từ converter.
 export { dedupeFileName, escapeMarkdownInline, joinWorkbookMarkdown, safeFileName, type SheetResult } from './output'
 
+/** Nhãn meta (ô nhãn | ô giá trị) có sẵn: nhãn tiếng Nhật kiểu 基本設計 + bộ alias ja/en/vi dùng chung với Bản đồ thiết kế.
+ * So sau normLabel (NFKC, chữ thường, bỏ khoảng trắng) nên `Screen ID` ≡ `screenid`. */
 const META_LABELS = new Set([
-  '機能ID',
-  '機能名',
-  '画面ID',
-  '画面名',
-  'テーブルID',
-  'テーブル名',
-  '更新種別',
-  '画面遷移',
-  '動作環境',
-  'システム名',
-  'サブシステム名',
-  'モジュールID',
-  'モジュール名',
-  'バッチID',
-  'バッチ名',
-  '帳票ID',
-  '帳票名',
-  'API ID',
-  'API名',
-  'エンドポイント',
-  '対象システム',
-  '前提条件',
-  'トリガー',
+  ...[
+    '機能ID', '機能名', '画面ID', '画面名', 'テーブルID', 'テーブル名', '更新種別', '画面遷移', '動作環境', 'システム名', 'サブシステム名',
+    'モジュールID', 'モジュール名', 'バッチID', 'バッチ名', '帳票ID', '帳票名', 'API ID', 'API名', 'エンドポイント', '対象システム', '前提条件', 'トリガー',
+    'System Name', 'Subsystem Name', 'Module ID', 'Module Name', 'Batch ID', 'Batch Name', 'Report ID', 'Report Name', 'API Name',
+    'Tên hệ thống', 'Mã module', 'Tên module', 'Mã batch', 'Tên batch', 'Mã báo cáo', 'Tên báo cáo',
+  ].map(normLabel),
+  ...SCREEN_ID_LABELS, ...SCREEN_NAME_LABELS, ...TRANSITION_LABELS,
+  ...FUNC_ID_LABELS, ...FUNC_NAME_LABELS, ...USAGE_ID_LABELS, ...USAGE_NAME_LABELS, ...USAGE_KIND_LABELS,
 ])
-const HEADER_LABELS = new Set(['No', '№', '項番', '번호', '#'])
-const DOC_KIND = '基本設計'
+type MetaTest = (v: string) => boolean
+/** Ô là nhãn meta: nhãn có sẵn hoặc nhãn riêng của dự án (`opts.metaLabels`, lấy từ x2m.json). */
+function metaTest(extra?: readonly string[]): MetaTest {
+  const more = new Set((Array.isArray(extra) ? extra : []).filter((x) => typeof x === 'string').map(normLabel))
+  return (v) => {
+    // `SCREEN_ID` / `table_name`: tên vật lý (header bảng), không phải nhãn meta
+    if (v === '' || v.length > 40 || v.includes('_')) return false
+    const k = normLabel(v)
+    return META_LABELS.has(k) || more.has(k)
+  }
+}
+const HEADER_LABELS = new Set(['No', 'No.', '№', '項番', '번호', '#', 'STT'])
+/** Dòng có nhãn meta ở ô đầu nhưng thật ra là header bảng (`Screen ID | Screen Name | Description` + các dòng dữ liệu):
+ * hai nhãn đứng liền nhau (dòng meta luôn là nhãn | giá trị), hoặc một nhãn mà dòng dưới lấp đủ mọi cột của dòng này.
+ * Dòng dưới bắt đầu bằng nhãn meta / No thì vẫn là meta. */
+function headerLike(r: string[], next: string[] | undefined, isMeta: MetaTest): boolean {
+  const cells = r.flatMap((v, k) => (v !== '' ? [k] : []))
+  const fn = next?.find((x) => x !== '')
+  if (!next || cells.length < 2 || fn === undefined || isMeta(fn) || HEADER_LABELS.has(fn) || nonEmptyCount(next) < 2) return false
+  const labels = cells.filter((k) => isMeta(r[k]))
+  if (labels.length === 0) return false
+  if (cells.some((k, j) => j > 0 && isMeta(r[k]) && isMeta(r[cells[j - 1]]))) return true
+  return labels.length === 1 && cells.length >= 3 && cells.every((k) => (next[k] ?? '') !== '')
+}
+/** Ô banner loại tài liệu ở đầu sheet (`基本設計 | tên tài liệu | 版数...`) */
+const isDocKind = (v: string | undefined): boolean => !!v && DOC_KIND_LABELS.has(normLabel(v))
 /** Prefix cho dòng nối tiếp (sub-bullet) dưới meta. */
 const SUB_BULLET = '  - '
 
@@ -197,7 +212,7 @@ function sheetToGrid(
   let bannerIdx = -1
   for (let r = 0; r < grid.length; r++) {
     if (nonEmptyCount(grid[r]) === 0) continue
-    if (grid[r][0] === DOC_KIND) bannerIdx = r
+    if (isDocKind(grid[r][0])) bannerIdx = r
     break
   }
   for (const m of merges) {
@@ -285,7 +300,7 @@ const isSectionTitle = (s: string): boolean =>
 
 /** Nhận diện dòng ghi chú cuối bảng (bắt đầu bằng ※, 注：, 注:, 注), ＊). */
 const isFootnoteText = (s: string): boolean =>
-  /^(※|＊|注[：:）)]|Note[:：])/i.test(s.trim())
+  /^(※|＊|注[：:）)]|Note[:：]|Notes?[:：]|Lưu ý[:：]|Ghi chú[:：])/i.test(s.trim())
 
 interface MetaPair {
   label: string
@@ -293,11 +308,11 @@ interface MetaPair {
 }
 
 /** Một dòng có thể chứa nhiều cặp meta: 機能ID | v | 機能名 | v | 画面ID |... */
-function parseMetaPairs(row: string[]): MetaPair[] {
+function parseMetaPairs(row: string[], isMeta: MetaTest): MetaPair[] {
   const pairs: MetaPair[] = []
   let cur: MetaPair | null = null
   for (const v of row) {
-    if (META_LABELS.has(v)) {
+    if (isMeta(v)) {
       if (cur) pairs.push(cur)
       cur = { label: v, values: [] }
     } else if (v !== '' && cur) {
@@ -450,16 +465,18 @@ function applyVerticalMergeMode(
  * để làm giàu YAML front-matter cho RAG/LLM. Không trả trường rỗng để giữ tương thích ngược. */
 export function extractSheetMeta(
   ws: WorkSheet | undefined,
-  sheetName: string
+  sheetName: string,
+  metaLabels?: readonly string[]
 ): { title?: string; meta?: Record<string, string> } {
   if (!ws) return {}
+  const isMeta = metaTest(metaLabels)
   const { grid } = sheetToGrid(ws, false)
   let i = 0
   while (i < grid.length && nonEmptyCount(grid[i]) === 0) i++
   if (i >= grid.length) return {}
 
   let title: string | undefined
-  if (grid[i][0] === DOC_KIND) {
+  if (isDocKind(grid[i][0])) {
     const firstLabel = grid[i].slice(1).find((v) => v !== '')
     if (firstLabel && firstLabel !== sheetName) {
       title = firstLabel.replace(/\r?\n/g, ' ').trim()
@@ -471,8 +488,8 @@ export function extractSheetMeta(
   for (; i < grid.length; i++) {
     const r = grid[i]
     if (nonEmptyCount(r) === 0) continue
-    if (META_LABELS.has(r[0])) {
-      for (const p of parseMetaPairs(r)) {
+    if (isMeta(r[0]) && !headerLike(r, grid[i + 1], isMeta)) {
+      for (const p of parseMetaPairs(r, isMeta)) {
         const val = p.values.join(' ').replace(/\r?\n/g, ' ').trim()
         if (val && !(p.label in meta)) meta[p.label] = val
       }
@@ -510,6 +527,9 @@ function sheetNotes(
 ): SheetNote[] {
   const txt = (s: string): string => escCell(esc ? escapeMarkdownInline(s) : s, opts.multiline)
   const notes: SheetNote[] = []
+  const lang: MarkerLang = MARKER_LANGS.includes(opts.markerLang as MarkerLang) ? (opts.markerLang as MarkerLang) : 'ja'
+  const M = MARKERS[lang]
+  const ja = lang === 'ja'
   const add = (r: number, c: number, md: string, block = false): void => {
     if (clip && (r < clip.s.r || r > clip.e.r || c < clip.s.c || c > clip.e.c)) return
     notes.push({ row: r - origin.r, col: c, md, block })
@@ -519,19 +539,21 @@ function sheetNotes(
       const alt = txt(im.alt).replace(/(?<!\\)[[\]]/g, '\\$&')
       add(d.row, d.col, `![${alt} (${d.ref})](${ASSET_TOKEN}${encodeURIComponent(im.name)})`, true)
     }
-    for (const t of d.texts) add(d.row, d.col, `- 〔図形 ${d.ref}〕${txt(t)}`)
+    // Nhãn 〔…〕 theo opts.markerLang; parser nhận mọi ngôn ngữ (shared/markers.ts)
+    for (const t of d.texts) add(d.row, d.col, `- 〔${M.shape} ${d.ref}〕${txt(t)}`)
     for (const ch of d.charts) {
-      const head = `**〔グラフ ${d.ref}〕${txt(ch.type)}${ch.title ? '「' + txt(ch.title) + '」' : ''}**`
+      const title = ch.title ? (ja ? '「' + txt(ch.title) + '」' : ' "' + txt(ch.title) + '"') : ''
+      const head = `**〔${M.chart} ${d.ref}〕${txt(chartTypeName(ch.type, lang))}${title}**`
       const n = Math.max(ch.categories.length, ...ch.series.map((x) => x.values.length))
       const rows = Array.from({ length: n }, (_, i) => [
         txt(ch.categories[i] ?? String(i + 1)),
         ...ch.series.map((x) => txt(x.values[i] ?? '')),
       ])
-      const table = renderTable(['項目', ...ch.series.map((x) => txt(x.name))], rows, opts)
+      const table = renderTable([M.category, ...ch.series.map((x) => txt(seriesName(x.name, lang)))], rows, opts)
       add(d.row, d.col, table ? head + '\n\n' + table : head, true)
     }
     const a = d.arrow
-    if (a) add(d.row, d.col, `- 〔矢印〕${txt(a.from)} ${a.both ? '↔' : '→'} ${txt(a.to)}${a.label ? '（' + txt(a.label) + '）' : ''}`)
+    if (a) add(d.row, d.col, `- 〔${M.arrow}〕${txt(a.from)} ${a.both ? '↔' : '→'} ${txt(a.to)}${a.label ? (ja ? '（' + txt(a.label) + '）' : ' (' + txt(a.label) + ')') : ''}`)
   }
   for (const k of Object.keys(ws)) {
     if (k[0] === '!') continue
@@ -539,10 +561,10 @@ function sheetNotes(
     if (!body) continue
     const { r, c } = XLSX.utils.decode_cell(k)
     const cellText = escCell(getCell(ws, r, c, esc, false, ex), 'space')
-    add(r, c, `- 〔コメント ${k}${cellText ? ': ' + cellText : ''}〕${txt(body)}`)
+    add(r, c, `- 〔${M.comment} ${k}${cellText ? ': ' + cellText : ''}〕${txt(body)}`)
   }
   for (const l of ex.lists ?? []) {
-    add(l.row, l.col, `- 〔入力規則 ${txt(l.ref)}〕${l.values.length > 0 ? l.values.map(txt).join(' / ') : txt('=' + l.formula)}`)
+    add(l.row, l.col, `- 〔${M.list} ${txt(l.ref)}〕${l.values.length > 0 ? l.values.map(txt).join(' / ') : txt('=' + l.formula)}`)
   }
   return notes.sort((x, y) => x.row - y.row || x.col - y.col)
 }
@@ -601,13 +623,14 @@ export function sheetToMarkdown(
   if (i >= grid.length) return notes.length > 0 ? finish() : ''
 
   // ---- Banner 基本設計 ----
-  if (grid[i][0] === DOC_KIND) {
+  if (isDocKind(grid[i][0])) {
+    const kind = grid[i][0]
     const labels: { idx: number; v: string }[] = []
     grid[i].forEach((v, idx) => {
       if (idx > 0 && v !== '') labels.push({ idx, v })
     })
     const docTitle = labels.length > 0 && labels[0].v !== title ? labels[0].v : ''
-    out.push('> ' + DOC_KIND + (docTitle ? '：' + escCell(docTitle, opts.multiline) : ''), '')
+    out.push('> ' + escCell(kind, opts.multiline) + (docTitle ? '：' + escCell(docTitle, opts.multiline) : ''), '')
     // Khối 版数/作成日/作成者: các dòng tiếp theo chỉ có giá trị tại đúng các cột label
     const versionLabels = labels.slice(1)
     const versionCols = new Set(versionLabels.map((l) => l.idx))
@@ -692,7 +715,8 @@ export function sheetToMarkdown(
     tableRows = []
     lastMetaLabel = null
   }
-  const isMetaRow = (r: string[]): boolean => META_LABELS.has(r[0])
+  const isMeta = metaTest(opts.metaLabels)
+  const isMetaRow = (r: string[], next?: string[]): boolean => isMeta(r[0]) && !headerLike(r, next, isMeta)
   /** Dòng "ma" do merge dọc lan giá trị header xuống: mọi ô có giá trị đều
    * trùng header hiện tại -> bỏ qua, không coi là dòng dữ liệu. */
   const isHeaderGhost = (r: string[], th: string[]): boolean =>
@@ -735,7 +759,7 @@ export function sheetToMarkdown(
         // Dòng 1 ô ngay sau meta (vd: 画面遷移 xuống dòng) -> sub-bullet nối tiếp.
         if (out.length > 0 && out[out.length - 1] === '') out.pop()
         out.push(SUB_BULLET + blk(v))
-      } else if (META_LABELS.has(fe)) {
+      } else if (isMeta(fe)) {
         // Ô đơn lẻ trùng tên meta label -> bullet không giá trị
         flushTable()
         out.push('- **' + v + '**', '')
@@ -760,9 +784,9 @@ export function sheetToMarkdown(
       continue
     }
     // Trong bảng, dòng có nhãn meta ở cột đầu (前提条件 | ...) vẫn là dòng dữ liệu
-    if (!tableHeader && isMetaRow(r)) {
+    if (!tableHeader && isMetaRow(r, grid[i + 1])) {
       flushTable()
-      for (const p of parseMetaPairs(r)) {
+      for (const p of parseMetaPairs(r, isMeta)) {
         let val = p.values.join(' ')
         // "N. text" do engine tự đánh số -> không escape đầu block
         const numbered = /^\d+$/.test(p.values[0] ?? '') && p.values.length > 1
@@ -874,7 +898,7 @@ export function convertSheetsInWorkbook(
     const md = sheetToMarkdown(ws, sn, opts, d.items, sheetExtras(wb, sn))
     if (opts.skipEmptySheets && md.trim() === '') continue
     const images = Object.fromEntries(Object.entries(d.media).filter(([name]) => md.includes(ASSET_TOKEN + encodeURIComponent(name))))
-    results.push({ sheet: sn, markdown: md, ...extractSheetMeta(ws, sn), ...(Object.keys(images).length > 0 ? { images } : {}) })
+    results.push({ sheet: sn, markdown: md, ...extractSheetMeta(ws, sn, opts.metaLabels), ...(Object.keys(images).length > 0 ? { images } : {}) })
   }
   return results
 }

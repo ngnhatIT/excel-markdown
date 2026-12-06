@@ -2,7 +2,7 @@
  * để câu hỏi bằng tiếng Việt khớp trực tiếp với các bảng/mục tiếng Nhật mà không tốn thêm 1 lượt gọi API phụ.
  * Thêm 用語集 của dự án (file 用語集.md / glossary.md của thư mục đang mở ở Đọc Markdown) khi có.
  */
-import type { GlossaryEntry as ProjectTerm } from '../../../shared/glossary'
+import { entryForms, type GlossaryEntry as ProjectTerm } from '../../../shared/glossary'
 
 interface GlossaryEntry {
   triggers: string[]
@@ -80,7 +80,9 @@ export function expandViJaQueryTerms(query: string, extra: readonly ProjectTerm[
   }
   for (const e of extra) {
     // Thuật ngữ quá ngắn (`id`, `no`) khớp lung tung: bỏ
-    if ([e.vi, e.en].some((t) => t.trim().length >= 3 && qLower.includes(t.trim().toLowerCase()))) out.add(e.ja)
+    // Khớp một cách viết bất kỳ -> thêm các cách viết còn lại (tài liệu có thể viết bằng ngôn ngữ nào cũng được)
+    const forms = entryForms(e)
+    if (forms.some((t) => t.length >= 3 && qLower.includes(t.toLowerCase()))) for (const t of forms) if (!qLower.includes(t.toLowerCase())) out.add(t)
   }
   return Array.from(out)
 }
