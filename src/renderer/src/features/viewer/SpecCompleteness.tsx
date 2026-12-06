@@ -32,7 +32,7 @@ function Bar({ value }: { value: number }): React.ReactElement {
   )
 }
 
-export function SpecCompleteness({ index, onOpen }: { index: SpecIndex; onOpen: (rel: string, heading: string, term: string) => void }): React.ReactElement {
+export function SpecCompleteness({ index, onOpen }: { index: SpecIndex; onOpen: (rel: string, heading: string, term: string, line?: number) => void }): React.ReactElement {
   const t = useT()
   const c = useMemo(() => completenessOf(index), [index])
   const sHead = [t('sm.done.screen'), t('sm.done.items'), t('sm.done.transitions'), t('sm.done.tables'), t('sm.done.crud'), t('sm.done.vague'), t('sm.done.issues'), t('sm.done.score')]
@@ -76,7 +76,7 @@ export function SpecCompleteness({ index, onOpen }: { index: SpecIndex; onOpen: 
               {c.screens.map((s) => (
                 <tr key={s.id}>
                   <td className="border-b border-line-subtle px-2 py-1.5">
-                    <button className="text-left hover:text-accent-ink hover:underline" onClick={() => onOpen(s.rel, s.heading, s.id)} title={t('sm.openAt', { rel: s.rel, line: s.line })}>
+                    <button className="text-left hover:text-accent-ink hover:underline" onClick={() => onOpen(s.rel, s.heading, s.id, s.line)} title={t('sm.openAt', { rel: s.rel, line: s.line })}>
                       <span className="text-faint">{s.id}</span> {s.name}
                     </button>
                   </td>

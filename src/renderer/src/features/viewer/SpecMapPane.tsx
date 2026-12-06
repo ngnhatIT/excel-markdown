@@ -35,7 +35,7 @@ type Tab = 'flow' | 'er' | 'crud' | 'impact' | 'lint' | 'qa' | 'done' | 'glossar
 const TABS: Tab[] = ['flow', 'er', 'crud', 'impact', 'lint', 'qa', 'done', 'glossary', 'guide']
 
 /** Mở tài liệu `rel` (tương đối thư mục), cuộn tới `heading` rồi tô `text`. */
-export type SpecOpen = (rel: string, heading: string, text: string) => void
+export type SpecOpen = (rel: string, heading: string, text: string, line?: number) => void
 
 interface Props {
   root: string
@@ -199,7 +199,7 @@ export function SpecMapPane({ root, onOpen, onClose }: Props): React.ReactElemen
         g.setAttribute('role', 'button')
         g.setAttribute('aria-label', tr('sm.flow.open', { name: label }))
         g.classList.add('x2m-specmap-node', 'cursor-pointer')
-        const open = (): void => onOpen(screen.rel, screen.heading, screen.id)
+        const open = (): void => onOpen(screen.rel, screen.heading, screen.id, screen.line)
         g.addEventListener('click', open)
         g.addEventListener('keydown', (e) => {
           if (e.key === 'Enter' || e.key === ' ') {
@@ -464,7 +464,7 @@ export function SpecMapPane({ root, onOpen, onClose }: Props): React.ReactElemen
               <section className="x2m-specmap-group glass-chip rounded-lg p-2" aria-live="polite">
                 <h3 className="m-0 px-2 pb-1 text-[12px] font-semibold text-ink">{t('sm.crud.cell', { screen: crudSel.id, table: crudSel.table, ops: selCell.ops })}</h3>
                 {selCell.evidence.map((e) => (
-                  <button key={`${e.rel}:${e.line}`} className={locBtn} onClick={() => onOpen(e.rel, e.heading, e.term)} title={t('sm.openAt', { rel: e.rel, line: e.line })}>
+                  <button key={`${e.rel}:${e.line}`} className={locBtn} onClick={() => onOpen(e.rel, e.heading, e.term, e.line)} title={t('sm.openAt', { rel: e.rel, line: e.line })}>
                     <span className="shrink-0 rounded bg-soft px-1 font-mono text-xs">{e.ops}</span>
                     <span className="shrink-0 tabular-nums text-faint">
                       {e.rel}:{e.line}
@@ -586,7 +586,7 @@ export function SpecMapPane({ root, onOpen, onClose }: Props): React.ReactElemen
                         <button
                           key={s.id}
                           className={cn('glass-chip rounded-full px-2.5 py-1 hover:bg-hover', s.relation === 'direct' ? 'text-accent-ink' : 'text-dim')}
-                          onClick={() => def && onOpen(def.rel, def.heading, def.id)}
+                          onClick={() => def && onOpen(def.rel, def.heading, def.id, def.line)}
                           title={t(s.relation === 'direct' ? 'sm.screens.direct' : 'sm.screens.related')}
                         >
                           {s.relation === 'direct' ? '● ' : '○ '}
@@ -616,7 +616,7 @@ export function SpecMapPane({ root, onOpen, onClose }: Props): React.ReactElemen
                       {g.rel}
                     </h3>
                     {g.hits.map((h) => (
-                      <button key={h.line} className={locBtn} onClick={() => onOpen(g.rel, h.heading, h.term)} title={t('sm.openAt', { rel: g.rel, line: h.line })}>
+                      <button key={h.line} className={locBtn} onClick={() => onOpen(g.rel, h.heading, h.term, h.line)} title={t('sm.openAt', { rel: g.rel, line: h.line })}>
                         <span className="w-9 shrink-0 text-right tabular-nums text-faint">{h.line}</span>
                         <span className={cn('shrink-0 rounded px-1 text-xs', h.reason === 'definition' ? 'bg-accent-soft text-accent-ink' : h.reason === 'reference' ? 'bg-soft' : 'bg-warning-soft text-warning')}>
                           {t(`sm.reason.${h.reason}`)}
@@ -640,7 +640,7 @@ export function SpecMapPane({ root, onOpen, onClose }: Props): React.ReactElemen
               </div>
             )}
             {sortIssues(index.issues).map((i, k) => (
-              <button key={k} className={locBtn} onClick={() => onOpen(i.rel, i.heading, i.subject)} title={t('sm.openAt', { rel: i.rel, line: i.line })}>
+              <button key={k} className={locBtn} onClick={() => onOpen(i.rel, i.heading, i.subject, i.line)} title={t('sm.openAt', { rel: i.rel, line: i.line })}>
                 <span className={cn('shrink-0 rounded px-1 text-xs font-semibold', i.severity === 'error' ? 'bg-danger-soft text-danger' : 'bg-warning-soft text-warning')}>
                   {t(i.severity === 'error' ? 'sm.lint.error' : 'sm.lint.warning')}
                 </span>

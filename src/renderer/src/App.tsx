@@ -667,11 +667,11 @@ export default function App(): React.ReactElement {
   /** Mở `path` (nếu chưa xem) rồi cuộn tới `heading` (anchor / tiêu đề) và tô `text`; ghi vào lịch sử Lùi/Tiến.
    * `instant`: nhảy ngay như link anchor của trình duyệt (trích dẫn AI / kết quả tìm vẫn cuộn mượt). */
   const openAt = useCallback(
-    async (path: string, heading: string, text?: string, instant?: boolean) => {
+    async (path: string, heading: string, text?: string, instant?: boolean, line?: number) => {
       if (path === viewerPath) viewerRecord({ path, heading: heading || undefined })
       else if (path === PASTE_PATH) viewerShowPaste()
       else await viewerSelect(path, { heading })
-      setScrollTarget({ heading, text, instant, seq: Date.now() })
+      setScrollTarget({ heading, text, instant, line, seq: Date.now() })
     },
     [viewerPath, viewerRecord, viewerShowPaste, viewerSelect]
   )
@@ -746,7 +746,7 @@ export default function App(): React.ReactElement {
       ...viewer.loose.map((p): PaletteItem => ({ kind: 'file', label: baseName(p), value: p })),
       ...extractOutline(viewerMarkdown)
         .filter((i) => i.kind === 'heading')
-        .map((i): PaletteItem => ({ kind: 'heading', label: i.label, value: i.label })),
+        .map((i): PaletteItem => ({ kind: 'heading', label: i.label, value: `${i.line ?? 0}:${i.label}` })),
     ]
   }, [paletteOpen, viewer.root, viewer.relFiles, viewer.loose, viewerMarkdown])
 
@@ -755,7 +755,7 @@ export default function App(): React.ReactElement {
       setPaletteOpen(false)
       setSpecMapOpen(false)
       if (item.kind === 'file') void viewerSelect(item.value)
-      else if (viewerPath) void openAt(viewerPath, item.value, undefined, true)
+      else if (viewerPath) void openAt(viewerPath, item.label, undefined, true, parseInt(item.value, 10) || undefined)
     },
     [viewerSelect, viewerPath, openAt]
   )
@@ -800,9 +800,9 @@ export default function App(): React.ReactElement {
 
   /* Bản đồ thiết kế: mở tài liệu từ bản đồ (hoặc chọn file trên cây / bảng lệnh) thì đóng bản đồ */
   const openFromMap = useCallback(
-    (rel: string, heading: string, text: string) => {
+    (rel: string, heading: string, text: string, line?: number) => {
       setSpecMapOpen(false)
-      if (viewerRoot) void openAt(joinRoot(viewerRoot, rel), heading, text)
+      if (viewerRoot) void openAt(joinRoot(viewerRoot, rel), heading, text, false, line)
     },
     [viewerRoot, openAt]
   )
@@ -812,7 +812,7 @@ export default function App(): React.ReactElement {
 
   const searchQuery = viewer.search?.query ?? ''
   const handleOpenSearchHit = useCallback(
-    (path: string, hit: MdSearchHit) => openAt(path, hit.heading ?? '', searchQuery),
+    (path: string, hit: MdSearchHit) => openAt(path, hit.heading ?? '', searchQuery, false, hit.line),
     [openAt, searchQuery]
   )
 

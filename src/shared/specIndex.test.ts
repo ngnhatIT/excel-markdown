@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { EMPTY_RULES, type ProjectRules } from './projectConfig'
+import { EMPTY_RULES, parseProjectConfig, type ProjectRules } from './projectConfig'
 import { buildSpecIndex, crudMatrix, crudOpsOf, crudText, erMermaid, impactOf, impactSuggestions, SPEC_MAX_DOCS, SPEC_MAX_NODES, SPEC_MAX_REFS, transitionMermaid, type SpecDoc } from './specIndex'
+import { parseTableDefs } from './tableDef'
 
 const root = join(__dirname, '../..')
 const fx = join(root, 'test/fixtures/specmap')
@@ -438,6 +439,62 @@ describe('x2m.json: luật cộng thêm', () => {
     expect(crudMatrix(buildSpecIndex([{ rel: 'a.md', text }])).cells.A001?.TBL_X?.ops).toBe('?')
     const idx = buildSpecIndex([{ rel: 'a.md', text }], project({ crudVerbs: { C: ['起票'], R: [], U: [], D: [] } }))
     expect(crudMatrix(idx).cells.A001?.TBL_X?.ops).toBe('C')
+  })
+})
+
+// Mẫu tài liệu của khách khác: không nhãn nào trùng nhãn có sẵn, chỉ nhận ra nhờ x2m.json
+describe('x2m.json: mẫu tài liệu khác (rules.labels, rules.tableColumns)', () => {
+  const text = [
+    '## 受注登録',
+    '- **画面コード**: G01',
+    '- **画面タイトル**: 受注登録',
+    '- **対象テーブル**: T_ORDER',
+    '- **操作区分**: INSERT',
+    '',
+    '| 列名 | 列和名 |',
+    '|---|---|',
+    '| ORDER_NO | 受注番号 |',
+    '',
+    '## T_ITEM 品目マスタ',
+    '',
+    '| 列名 | 列和名 | 型式 |',
+    '|---|---|---|',
+    '| ITEM_CD | 品目コード | VARCHAR |',
+    '',
+  ].join('\n')
+  const cfg = parseProjectConfig(
+    JSON.stringify({
+      rules: {
+        screenIdLabels: ['画面コード'],
+        labels: { screenName: ['画面タイトル'], tableId: ['対象テーブル'], crudKind: ['操作区分'], columnName: ['列名'], columnLogical: ['列和名'] },
+        tableColumns: { name: ['列名'], logical: ['列和名'], type: ['型式'] },
+      },
+    }),
+  )
+  const docs = [{ rel: 'a.md', text }]
+
+  it('không có x2m.json: không nhận ra gì', () => {
+    const idx = buildSpecIndex(docs)
+    expect(idx.screens).toEqual([])
+    expect(idx.usages).toEqual([])
+    expect(idx.tables.filter((t) => !t.inferred)).toEqual([])
+  })
+
+  it('テーブル定義: nhãn テーブルID / テーブル名 của dự án', () => {
+    const md = ['## 品目', '- **表ID**: T_ITEM', '- **表名**: 品目マスタ', '', '| 列名 | 型式 |', '|---|---|', '| ITEM_CD | VARCHAR |', ''].join('\n')
+    const r = parseProjectConfig(JSON.stringify({ rules: { labels: { tableId: ['表ID'], tableName: ['表名'] }, tableColumns: { name: ['列名'], type: ['型式'] } } }))
+    expect(parseTableDefs(md, '', r.config.rules).map((d) => `${d.tableName} ${d.logicalName} ${d.columns.length}`)).toEqual(['T_ITEM 品目マスタ 1'])
+  })
+
+  it('có x2m.json: màn hình, テーブル編集仕様 và テーブル定義 đều nhận ra', () => {
+    expect(cfg.warnings).toEqual([])
+    const idx = buildSpecIndex(docs, { path: '/p/x2m.json', warnings: [], rules: cfg.config.rules })
+    expect(idx.screens.map((s) => `${s.id} ${s.name}`)).toEqual(['G01 受注登録'])
+    expect(idx.usages.map((u) => `${u.owner} ${u.table} ${u.ops} ${u.columns.map((c) => `${c.name}/${c.logical}`).join(',')}`)).toEqual([
+      'G01 T_ORDER C ORDER_NO/受注番号',
+    ])
+    const item = idx.tables.find((t) => t.tableName === 'T_ITEM')
+    expect(item?.columns.map((c) => `${c.name} ${c.logical} ${c.type}`)).toEqual(['ITEM_CD 品目コード VARCHAR'])
   })
 })
 

@@ -3,6 +3,7 @@
  * tên vật lý + cột kiểu. Header mỗi công ty một kiểu nên so theo danh sách alias (NFKC, không phân biệt hoa thường). */
 import { atxHeading, fenceAfter, isDelimRow, normLabel } from './mdLines'
 import { splitTableRow } from './specDiff'
+import type { ProjectRules, TableColumnField } from './projectConfig'
 
 export type SqlDialect = 'generic' | 'postgres' | 'mysql' | 'oracle' | 'sqlserver'
 export const SQL_DIALECTS: readonly SqlDialect[] = ['generic', 'postgres', 'mysql', 'oracle', 'sqlserver']
@@ -49,7 +50,7 @@ export interface ErRelation {
 
 /* ------------------------------- Nhận diện ------------------------------- */
 
-type Field = 'name' | 'logical' | 'type' | 'length' | 'scale' | 'pk' | 'notnull' | 'nullable' | 'default' | 'comment'
+type Field = TableColumnField
 
 const ALIASES: Record<Field, string[]> = {
   name: ['物理名', 'カラム物理名', '項目物理名', 'カラム名', 'column', 'columnname', 'physical', 'physicalname'],
@@ -97,8 +98,15 @@ const cleanHeading = (s: string): string =>
     .replace(/^\s*(?:\d+(?:\.\d+)*\.?|[(（]\d+[)）])\s*/, '')
     .trim()
 
-/** Tìm mọi テーブル定義 trong Markdown. Không ném với Markdown bất kỳ. */
-export function parseTableDefs(md: string, source = ''): TableDef[] {
+/** Luật x2m.json mà テーブル定義 dùng: nhãn テーブルID / テーブル名 và tên cột riêng của dự án */
+export type TableDefRules = Pick<ProjectRules, 'labels' | 'tableColumns'>
+
+/** Tìm mọi テーブル定義 trong Markdown. Không ném với Markdown bất kỳ. `rules` (x2m.json) chỉ cộng thêm nhãn / tên cột. */
+export function parseTableDefs(md: string, source = '', rules?: TableDefRules): TableDef[] {
+  const fieldOf = rules ? new Map(FIELD_OF) : FIELD_OF
+  if (rules) for (const [f, list] of Object.entries(rules.tableColumns)) for (const a of list) if (!fieldOf.has(normLabel(a))) fieldOf.set(normLabel(a), f as Field)
+  const idLabels = rules ? new Set([...ID_LABELS, ...rules.labels.tableId.map(normLabel)]) : ID_LABELS
+  const nameLabels = rules ? new Set([...NAME_LABELS, ...rules.labels.tableName.map(normLabel)]) : NAME_LABELS
   const lines = md.split(/\r?\n/)
   const defs: TableDef[] = []
   let metaId = ''
@@ -130,7 +138,7 @@ export function parseTableDefs(md: string, source = ''): TableDef[] {
       const header = splitTableRow(line)
       const cols = new Map<Field, number>()
       header.forEach((c, idx) => {
-        const field = FIELD_OF.get(normLabel(cellText(c)))
+        const field = fieldOf.get(normLabel(cellText(c)))
         if (field && !cols.has(field)) cols.set(field, idx)
       })
       const start = i
@@ -203,8 +211,8 @@ export function parseTableDefs(md: string, source = ''): TableDef[] {
     if (m) {
       const label = normLabel(m[1])
       const value = cellText(m[2])
-      if (ID_LABELS.has(label)) metaId = value.normalize('NFKC')
-      else if (NAME_LABELS.has(label)) metaName = value
+      if (idLabels.has(label)) metaId = value.normalize('NFKC')
+      else if (nameLabels.has(label)) metaName = value
     }
   }
   return defs

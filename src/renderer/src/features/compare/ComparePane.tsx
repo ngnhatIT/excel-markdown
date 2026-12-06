@@ -145,8 +145,8 @@ export function ComparePane({ state, dragOver }: { state: CompareState; dragOver
   const [showRev, setShowRev] = useState(false)
   const [showAlter, setShowAlter] = useState(false)
   // テーブル定義 hai bản: có bảng ở ít nhất một bên thì hiện nút ALTER TABLE
-  const oldDefs = useMemo(() => parseTableDefs(slots.old.text ?? '', baseName(slots.old.path ?? '')), [slots.old.text, slots.old.path])
-  const newDefs = useMemo(() => parseTableDefs(slots.new.text ?? '', baseName(slots.new.path ?? '')), [slots.new.text, slots.new.path])
+  const oldDefs = useMemo(() => parseTableDefs(slots.old.text ?? '', baseName(slots.old.path ?? ''), projectCfg?.config.rules), [slots.old.text, slots.old.path, projectCfg])
+  const newDefs = useMemo(() => parseTableDefs(slots.new.text ?? '', baseName(slots.new.path ?? ''), projectCfg?.config.rules), [slots.new.text, slots.new.path, projectCfg])
   const listRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {

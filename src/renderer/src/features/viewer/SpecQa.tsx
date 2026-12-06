@@ -11,7 +11,7 @@ import { cn } from '../../lib/utils'
 
 const LANG_CHIP: Record<QaLang, string> = { ja: '日本語', vi: 'VI', en: 'EN' }
 
-export function SpecQa({ index, onOpen }: { index: SpecIndex; onOpen: (rel: string, heading: string, term: string) => void }): React.ReactElement {
+export function SpecQa({ index, onOpen }: { index: SpecIndex; onOpen: (rel: string, heading: string, term: string, line?: number) => void }): React.ReactElement {
   const t = useT()
   const [lang, setLang] = useState<QaLang>(() => qaLang(index))
   const [specOnly, setSpecOnly] = useState(false)
@@ -75,7 +75,7 @@ export function SpecQa({ index, onOpen }: { index: SpecIndex; onOpen: (rel: stri
                   <td className="border-b border-line-subtle px-2 py-1.5 text-ink [overflow-wrap:anywhere]">{r.screenId}</td>
                   <td className="border-b border-line-subtle px-2 py-1.5 text-dim [overflow-wrap:anywhere]">{r.screenName}</td>
                   <td className="border-b border-line-subtle px-2 py-1.5">
-                    <button className="text-left tabular-nums text-accent-ink hover:underline [overflow-wrap:anywhere]" onClick={() => onOpen(r.rel, r.heading, r.term)} title={t('sm.openAt', { rel: r.rel, line: r.line })}>
+                    <button className="text-left tabular-nums text-accent-ink hover:underline [overflow-wrap:anywhere]" onClick={() => onOpen(r.rel, r.heading, r.term, r.line)} title={t('sm.openAt', { rel: r.rel, line: r.line })}>
                       {r.rel}:{r.line}
                     </button>
                   </td>

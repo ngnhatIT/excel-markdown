@@ -293,7 +293,8 @@ try {
     join(viewDir, 'README.md'),
     `# Trang chính\n\n![sơ đồ](img/a.png)\n\n[Sang trang B](docs/b.md)\n\n[Tới mục cuối](#mục-cuối)\n\n[Sang B phần 2](docs/b.md#Ph%E1%BA%A7n%202)\n\n${filler}\n\n## Mục cuối\n\nHết.\n\n${filler}\n`
   )
-  writeFileSync(join(viewDir, 'alpha.md'), '# Alpha\n')
+  // Hai heading trùng tên cách xa nhau: kiểm Ctrl+K nhảy đúng cái được chọn
+  writeFileSync(join(viewDir, 'alpha.md'), '# Alpha\n\n## A\n\n### 概要\n\n' + 'dòng một\n\n'.repeat(8) + 'đệm\n\n'.repeat(72) + '## B\n\n### 概要\n\n' + 'dòng hai\n\n'.repeat(80))
   utimesSync(join(viewDir, 'alpha.md'), new Date(2020, 0, 1), new Date(2020, 0, 1))
   const bMd = (h1) => `# ${h1}\n\n\`\`\`js\nconst x = 1\n\`\`\`\n\n${filler}\n\n## Phần 2\n\nCuối B.\n\n${filler}\n`
   writeFileSync(join(viewDir, 'docs', 'b.md'), bMd('Trang B'))
@@ -364,6 +365,10 @@ try {
   await ev(`document.querySelector('.x2m-search-hit')?.click(), 1`)
   check('Tìm nội dung: bấm kết quả -> mở b.md, tô sáng chỗ khớp trong preview',
     (await waitFor(`document.querySelector('.md-body h1')?.textContent === 'Trang B' && CSS.highlights.get('x2m-search')?.size >= 1`, 5000)) >= 0)
+  // Bấm một kết quả ở xa (cuộn mượt) rồi đi tiếp ngay: các lần nhảy tức thì ở phần link bên dưới không được bị cuộn mượt dở dang kéo lệch
+  await setFilter('dòng')
+  await waitFor(`[...document.querySelectorAll('.x2m-search-hit')].some(h => h.textContent.includes('dòng hai'))`, 5000)
+  await ev(`[...document.querySelectorAll('.x2m-search-hit')].find(h => h.textContent.includes('dòng hai'))?.click(), 1`)
   await ev(`(${treeRow('docs/b.md')})?.querySelector('button')?.click(), 1`)
   await setFilter('khong-co-dau')
   check('Tìm nội dung: không khớp -> báo Không tìm thấy', (await waitFor(`document.querySelector('.x2m-search-results')?.innerText.includes('Không tìm thấy')`, 5000)) >= 0)
@@ -384,7 +389,8 @@ try {
     await ev(`[${scrollTop}, [...document.querySelectorAll('.md-body a')].map(x => x.getAttribute('href'))]`))
   await clickLink('Sang B phần 2')
   check('Link docs/b.md#Phần%202: mở b.md rồi cuộn tới "Phần 2"',
-    (await waitFor(`${metaTitle} === 'docs/b.md' && ${headingInView('Phần 2')}`, 5000)) >= 0, await ev(metaTitle))
+    (await waitFor(`${metaTitle} === 'docs/b.md' && ${headingInView('Phần 2')}`, 5000)) >= 0,
+    await ev(metaTitle))
   await ev(`document.activeElement && document.activeElement.blur(), 1`)
   await key('ArrowLeft', 'ArrowLeft', 37, 1)
   check('Alt+←: quay lại README.md, đúng chỗ "Mục cuối"',
@@ -420,6 +426,38 @@ try {
   await key('Enter', 'Enter', 13)
   check('Ctrl+K: Enter mở alpha.md, đóng bảng lệnh',
     (await waitFor(`!document.querySelector('.x2m-palette') && ${metaTitle} === 'alpha.md' && document.querySelector('.md-body h1')?.textContent === 'Alpha'`, 4000)) >= 0, await ev(metaTitle))
+
+  await key('k', 'KeyK', 75, 2)
+  await waitFor(`document.activeElement?.classList.contains('x2m-palette-input')`, 2000)
+  await send('Input.insertText', { text: '概要' })
+  await waitFor(`document.querySelectorAll('.x2m-palette-item').length === 2`, 2000)
+  await key('ArrowDown', 'ArrowDown', 40)
+  await key('Enter', 'Enter', 13)
+  const dupHeading = `(() => { const hs = [...document.querySelectorAll('.md-body h3')].map((h) => h.getBoundingClientRect().top); const box = document.querySelector('.md-body').closest('.overflow-auto, .overflow-y-auto')?.getBoundingClientRect() ?? { top: 0 }; return hs.length === 2 && hs[0] < box.top - 100 && Math.abs(hs[1] - box.top) < 120 })()`
+  check('Ctrl+K: chọn heading trùng tên thứ hai -> cuộn tới đúng heading đó, không phải cái đầu',
+    (await waitFor(dupHeading, 4000)) >= 0, await ev(`[...document.querySelectorAll('.md-body h3')].map((h) => Math.round(h.getBoundingClientRect().top))`))
+  // Kết quả nằm dưới heading trùng tên thứ hai (alpha.md có hai `### 概要`): phải cuộn tới phần đó, không phải phần đầu
+  // Làm ở mức zoom 120% để kiểm luôn hiệu ứng cuộn tự điều khiển khi phóng to
+  await ev(`document.activeElement && document.activeElement.blur(), 1`)
+  await key('=', 'Equal', 187, 2)
+  await key('=', 'Equal', 187, 2)
+  await ev(`(${filterMode('Nội dung')})?.click(), 1`)
+  await setFilter('dòng')
+  await waitFor(`[...document.querySelectorAll('.x2m-search-hit')].some(h => h.textContent.includes('dòng hai'))`, 5000)
+  await ev(`[...document.querySelectorAll('.x2m-search-hit')].find(h => h.textContent.includes('dòng hai'))?.click(), 1`)
+  check('Tìm nội dung: kết quả dưới heading trùng tên thứ hai -> cuộn tới đúng phần đó',
+    (await waitFor(`(() => { const hs = [...document.querySelectorAll('.md-body h3')].map((h) => h.getBoundingClientRect().top); const box = document.querySelector('.md-body')?.closest('.overflow-auto, .overflow-y-auto')?.getBoundingClientRect(); return !!box && hs.length === 2 && hs[0] < box.top - 100 && hs[1] > box.top - 20 && hs[1] < box.bottom })()`, 5000)) >= 0,
+    await ev(`[document.querySelectorAll('.x2m-search-hit').length, ...[...document.querySelectorAll('.md-body h3')].map((h) => Math.round(h.getBoundingClientRect().top))]`))
+  await ev(`(${filterMode('Tên')})?.click(), 1`)
+  await setFilter('')
+  check('Zoom đang khác 100% trong lúc kiểm cuộn', await ev(`getComputedStyle(document.querySelector('.x2m-preview')).zoom !== '1'`), await ev(`getComputedStyle(document.querySelector('.x2m-preview')).zoom`))
+  await ev(`document.activeElement && document.activeElement.blur(), 1`)
+  await key('0', 'Digit0', 48, 2)
+  // Chờ hiệu ứng cuộn (260ms) xong rồi mới về đầu trang: cuộn dở dang làm nút Dịch của bước sau biến mất
+  await new Promise((r) => setTimeout(r, 400))
+  await ev(`document.querySelector('.md-body')?.closest('.overflow-auto, .overflow-y-auto')?.scrollTo({ top: 0 }), 1`)
+  // Sự kiện scroll của lệnh trên tới trễ một frame; nút Dịch tự ẩn khi trang cuộn nên phải chờ nó qua
+  await new Promise((r) => setTimeout(r, 150))
 
   // Dịch nhanh đoạn bôi đen: chưa có key -> popup hướng dẫn, không gọi mạng
   await ev(`(() => { const h = document.querySelector('.md-body h1'); const r = document.createRange(); r.selectNodeContents(h); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true })); return 1 })()`)

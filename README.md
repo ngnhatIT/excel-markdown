@@ -254,7 +254,9 @@ kết quả và dùng chung luật nhận diện của dự án. Không có file
     "transitionLabels": ["遷移先"],
     "crudVerbs": { "C": ["起票"], "U": ["差戻し"], "D": ["破棄"] },
     "diffKeyColumns": ["項目コード"],
-    "itemColumns": { "item": ["部品名称"], "length": ["入力桁"] }
+    "itemColumns": { "item": ["部品名称"], "length": ["入力桁"] },
+    "labels": { "screenName": ["画面タイトル"], "tableId": ["対象テーブル"], "crudKind": ["操作区分"] },
+    "tableColumns": { "name": ["列名"], "type": ["型式"] }
   }
 }
 ```
@@ -266,6 +268,9 @@ kết quả và dùng chung luật nhận diện của dự án. Không có file
 - **`rules`**: **cộng thêm** vào luật có sẵn, không thay thế. Mỗi mục là chuỗi thường (không phải regex), tối đa 40 ký
   tự, 200 mục mỗi danh sách; không phân biệt hoa thường / toàn角. Nhãn và cột khóa khớp nguyên văn; chữ mơ hồ và động
   từ CRUD khớp một phần dòng.
+- **`rules.labels`** / **`rules.tableColumns`**: khi mẫu tài liệu của khách dùng nhãn / tên cột khác hẳn mẫu có sẵn,
+  khai ở đây để Bản đồ thiết kế, CRUD図, ER và DDL vẫn nhận ra (xem bảng khóa trong
+  [USER_MANUAL](docs/USER_MANUAL.md#10-cấu-hình-dự-án-x2mjson)).
 - File sai (JSON hỏng, khóa gõ sai, giá trị sai kiểu) không làm app lỗi: phần sai bị bỏ, kèm cảnh báo.
 
 **App tìm file ở đâu**: đi từ thư mục dưới đây lên các thư mục cha, dừng ở thư mục đầu tiên có `x2m.json`, hoặc ở gốc repo

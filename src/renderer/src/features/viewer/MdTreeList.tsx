@@ -269,7 +269,7 @@ export function MdTreeList(p: Props): React.ReactElement {
             <>
               <div className="x2m-tree-group px-2 py-1.5 text-xs font-semibold text-dim border-t border-line/40 mt-2">{t('viewer.opened')}</div>
               {p.loose
-                .filter((f) => !q || f.toLowerCase().includes(q))
+                .filter((f) => !q || baseName(f).toLowerCase().includes(q))
                 .map((f) => fileRow(f, baseName(f), 0, f, () => p.onRemoveLoose(f)))}
             </>
           )}

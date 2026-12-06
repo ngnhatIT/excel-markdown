@@ -678,7 +678,9 @@ dùng chung luật nhận diện. Không có file thì app chạy như mặc đ�
     "transitionLabels": ["遷移先"],
     "crudVerbs": { "C": ["起票"], "U": ["差戻し"], "D": ["破棄"] },
     "diffKeyColumns": ["項目コード"],
-    "itemColumns": { "item": ["部品名称"], "length": ["入力桁"] }
+    "itemColumns": { "item": ["部品名称"], "length": ["入力桁"] },
+    "labels": { "screenName": ["画面タイトル"], "tableId": ["対象テーブル"], "crudKind": ["操作区分"] },
+    "tableColumns": { "name": ["列名"], "type": ["型式"] }
   }
 }
 ```
@@ -692,6 +694,8 @@ dùng chung luật nhận diện. Không có file thì app chạy như mặc đ�
 | `rules.crudVerbs` | Thêm động từ cho C / R / U / D |
 | `rules.diffKeyColumns` | Thêm cột khóa khi So sánh 新旧 |
 | `rules.itemColumns` | Tên cột riêng của bảng 項目定義 theo vai trò: `item`, `required`, `length`, `type`, `kind`, `default`, `note`, `check`. Dùng cho 整合性チェック, Mock và テスト観点表 |
+| `rules.labels` | Nhãn meta (`- 画面名: ...`) riêng của dự án theo vai trò: `screenName` (画面名), `functionId` / `functionName` (機能ID / 機能名), `tableId` / `tableName` (テーブルID / テーブル名), `crudKind` (更新種別), `columnName` / `columnLogical` / `columnSource` (cột 物理名 / 論理名 / 入力元 trong bảng テーブル編集仕様). Dùng cho Bản đồ thiết kế, CRUD図, ER |
+| `rules.tableColumns` | Tên cột riêng của bảng テーブル定義 theo vai trò: `name`, `logical`, `type`, `length`, `scale`, `pk`, `notnull`, `nullable`, `default`, `comment`. Dùng cho DDL / ER / So với DB / So sánh 新旧 (ALTER) |
 
 - `rules` **cộng thêm** vào luật có sẵn, không thay thế. Mỗi mục là chuỗi thường (không phải regex), ≤ 40 ký tự,
   ≤ 200 mục mỗi danh sách; không phân biệt hoa thường / toàn角.

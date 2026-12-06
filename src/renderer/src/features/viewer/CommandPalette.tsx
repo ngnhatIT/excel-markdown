@@ -9,7 +9,7 @@ export interface PaletteItem {
   kind: 'file' | 'heading'
   /** Chữ hiện và để khớp */
   label: string
-  /** Đường dẫn tuyệt đối (file) hoặc chữ tiêu đề (heading) */
+  /** Đường dẫn tuyệt đối (file) hoặc `dòng:tiêu đề` (heading; dòng để phân biệt heading trùng tên) */
   value: string
 }
 

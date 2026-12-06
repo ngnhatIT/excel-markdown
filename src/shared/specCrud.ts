@@ -3,12 +3,12 @@ import { tsvCell } from './mdLines'
 import { normRule, type ProjectRules } from './projectConfig'
 import { CRUD_ORDER, ownerScreen, up, type CrudOp, type SpecIndex, type SpecLoc, type SpecScreen } from './specCore'
 
-/** Động từ -> thao tác (Nhật / Việt / Anh). Từ tiếng Anh phải đứng nguyên từ (`add` không khớp `address`). */
+/** Động từ -> thao tác (Nhật / Việt / Anh). Từ tiếng Anh phải đứng nguyên từ (`add` không khớp `address`, `delete` không khớp cột `DELETE_FLG`). */
 const CRUD_VERBS: Record<CrudOp, RegExp> = {
-  C: /登録|追加|作成|新規|挿入|thêm|tạo|đăng ký|(?<![a-z])(?:insert(?:s|ed|ing)?|creat(?:e|es|ed|ing)|add(?:s|ed|ing)?|register(?:s|ed|ing)?)(?![a-z])/i,
-  R: /表示|検索|参照|取得|照会|一覧|抽出|閲覧|hiển thị|tìm kiếm|tra cứu|lấy|(?<![a-z])(?:select|search|display|view|read|fetch|list)(?:s|es|ed|ing)?(?![a-z])/i,
-  U: /更新|変更|修正|編集|cập nhật|chỉnh sửa|sửa|thay đổi|(?<![a-z])(?:updat(?:e|es|ed|ing)|edit(?:s|ed|ing)?|modif(?:y|ies|ied|ying))(?![a-z])/i,
-  D: /削除|取消|取り消し|xóa|xoá|(?<![a-z])(?:delet(?:e|es|ed|ing)|remov(?:e|es|ed|ing))(?![a-z])/i,
+  C: /登録|追加|作成|新規|挿入|thêm|tạo|đăng ký|(?<![a-z0-9_])(?:insert(?:s|ed|ing)?|creat(?:e|es|ed|ing)|add(?:s|ed|ing)?|register(?:s|ed|ing)?)(?![a-z0-9_])/i,
+  R: /表示|検索|参照|取得|照会|一覧|抽出|閲覧|hiển thị|tìm kiếm|tra cứu|lấy|(?<![a-z0-9_])(?:select|search|display|view|read|fetch|list)(?:s|es|ed|ing)?(?![a-z0-9_])/i,
+  U: /更新|変更|修正|編集|cập nhật|chỉnh sửa|sửa|thay đổi|(?<![a-z0-9_])(?:updat(?:e|es|ed|ing)|edit(?:s|ed|ing)?|modif(?:y|ies|ied|ying))(?![a-z0-9_])/i,
+  D: /削除|取消|取り消し|xóa|xoá|(?<![a-z0-9_])(?:delet(?:e|es|ed|ing)|remov(?:e|es|ed|ing))(?![a-z0-9_])/i,
 }
 /** Tối đa bằng chứng giữ cho một ô */
 const CRUD_MAX_EVIDENCE = 50
@@ -69,8 +69,8 @@ export function crudMatrix(index: SpecIndex): CrudMatrix {
     const k = `${id}|${table}|${r.rel}|${r.line}`
     if (seen.has(k)) continue // bảng + cột của bảng trên cùng dòng: một bằng chứng
     seen.add(k)
-    const own = r.snippet.split(r.term).join(' ')
-    const found = crudOpsOf(own, extra)
+    // r.ops: động từ đọc trên cả dòng lúc lập chỉ mục (snippet chỉ là 140 ký tự quanh tên, dòng dài sẽ mất động từ)
+    const found = r.ops !== undefined ? ([...r.ops] as CrudOp[]) : crudOpsOf(r.snippet.split(r.term).join(' '), extra)
     const direct = found.length > 0 ? found : crudOpsOf(r.heading, extra)
     // Dòng / heading không nói thao tác (ô 項目定義 `入力`...): màn hình 顧客検索画面 dùng bảng để đọc -> r
     const ops = direct.length > 0 ? direct.join('') : crudOpsOf(owner.name, extra).join('').toLowerCase()

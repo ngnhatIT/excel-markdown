@@ -67,6 +67,8 @@ export interface SpecRef extends SpecLoc {
   /** Chữ khớp trong dòng (để tô sáng) */
   term: string
   snippet: string
+  /** Bảng / cột: thao tác CRUD đọc được trên cả dòng (đã bỏ `term`), '' nếu không có động từ */
+  ops?: string
 }
 
 export type SpecIssueCode =

@@ -20,7 +20,17 @@ export interface ProjectRules {
   diffKeyColumns: string[]
   /** Tên cột 項目定義 của dự án theo vai trò (item / required / length / type / kind / default / note / check) */
   itemColumns: ItemColumnRules
+  /** Nhãn meta `- 画面名: ...` của dự án theo vai trò, cộng thêm vào nhãn có sẵn (mẫu tài liệu của khách khác) */
+  labels: LabelRules
+  /** Tên cột テーブル定義 của dự án theo vai trò, cộng thêm vào alias có sẵn */
+  tableColumns: TableColumnRules
 }
+
+export type LabelRole =
+  | 'screenName' | 'functionId' | 'functionName' | 'tableId' | 'tableName' | 'crudKind' | 'columnName' | 'columnLogical' | 'columnSource'
+export type LabelRules = Record<LabelRole, string[]>
+export type TableColumnField = 'name' | 'logical' | 'type' | 'length' | 'scale' | 'pk' | 'notnull' | 'nullable' | 'default' | 'comment'
+export type TableColumnRules = Record<TableColumnField, string[]>
 
 export interface ProjectConfig {
   convert: Partial<ConvertOptions>
@@ -36,7 +46,12 @@ export interface FoundProjectConfig {
 
 const CRUD_OPS: readonly CrudOp[] = ['C', 'R', 'U', 'D']
 const ITEM_KEYS: readonly ItemField[] = ['item', 'required', 'length', 'type', 'kind', 'default', 'note', 'check']
-const emptyItemColumns = (): ItemColumnRules => ({ item: [], required: [], length: [], type: [], kind: [], default: [], note: [], check: [] })
+const LABEL_KEYS: readonly LabelRole[] = ['screenName', 'functionId', 'functionName', 'tableId', 'tableName', 'crudKind', 'columnName', 'columnLogical', 'columnSource']
+const TABLE_KEYS: readonly TableColumnField[] = ['name', 'logical', 'type', 'length', 'scale', 'pk', 'notnull', 'nullable', 'default', 'comment']
+const emptyOf = <K extends string>(keys: readonly K[]): Record<K, string[]> => Object.fromEntries(keys.map((k) => [k, []])) as unknown as Record<K, string[]>
+const emptyItemColumns = (): ItemColumnRules => emptyOf(ITEM_KEYS)
+/** Các luật dạng { vai trò: [chuỗi] }: một chỗ khai báo khóa hợp lệ, một vòng parse */
+const ROLE_MAPS = { itemColumns: ITEM_KEYS, labels: LABEL_KEYS, tableColumns: TABLE_KEYS } as const
 const LIST_KEYS = ['ambiguousWords', 'screenIdLabels', 'transitionLabels', 'diffKeyColumns'] as const
 
 export const EMPTY_RULES: ProjectRules = {
@@ -46,13 +61,16 @@ export const EMPTY_RULES: ProjectRules = {
   crudVerbs: { C: [], R: [], U: [], D: [] },
   diffKeyColumns: [],
   itemColumns: emptyItemColumns(),
+  labels: emptyOf(LABEL_KEYS),
+  tableColumns: emptyOf(TABLE_KEYS),
 }
 
 /** Nội dung x2m.json mẫu cho dự án mới: chỉ các tùy chọn convert khác mặc định (tùy chọn có trong file bị khóa, nên không khóa thừa)
  * + các danh sách luật rỗng để điền. */
 export function starterProjectConfig(options: ConvertOptions): string {
   const convert = Object.fromEntries(Object.entries(options).filter(([k, v]) => k !== 'range' && v !== DEFAULT_OPTIONS[k as keyof ConvertOptions]))
-  const rules = { ambiguousWords: [], screenIdLabels: [], transitionLabels: [], diffKeyColumns: [] }
+  // labels / tableColumns ghi sẵn mọi vai trò (mảng rỗng) để người dùng thấy khóa hợp lệ mà không phải tra tài liệu
+  const rules = { ambiguousWords: [], screenIdLabels: [], transitionLabels: [], diffKeyColumns: [], labels: emptyOf(LABEL_KEYS), tableColumns: emptyOf(TABLE_KEYS) }
   return JSON.stringify({ convert, rules }, null, 2) + '\n'
 }
 
@@ -106,7 +124,13 @@ export function parseProjectConfig(text: string): { config: ProjectConfig; warni
 
 function parseAll(text: string): { config: ProjectConfig; warnings: string[] } {
   const warnings: string[] = []
-  const rules: ProjectRules = { ...EMPTY_RULES, crudVerbs: { C: [], R: [], U: [], D: [] }, itemColumns: emptyItemColumns() }
+  const rules: ProjectRules = {
+    ...EMPTY_RULES,
+    crudVerbs: { C: [], R: [], U: [], D: [] },
+    itemColumns: emptyItemColumns(),
+    labels: emptyOf(LABEL_KEYS),
+    tableColumns: emptyOf(TABLE_KEYS),
+  }
   const config: ProjectConfig = { convert: {}, rules }
   let data: unknown
   try {
@@ -145,12 +169,14 @@ function parseAll(text: string): { config: ProjectConfig; warnings: string[] } {
               if ((CRUD_OPS as readonly string[]).includes(op)) rules.crudVerbs[op as CrudOp] = parseList(list, `rules.crudVerbs.${op}`, warnings)
               else warnings.push(`rules.crudVerbs.${op}: chỉ nhận C / R / U / D, bỏ qua`)
             }
-        } else if (k === 'itemColumns') {
-          if (!isObj(v)) warnings.push('rules.itemColumns: phải là object { "item": [...], "required": [...], "length": [...], ... }, bỏ qua')
+        } else if (Object.prototype.hasOwnProperty.call(ROLE_MAPS, k)) {
+          const keys: readonly string[] = ROLE_MAPS[k as keyof typeof ROLE_MAPS]
+          const target = rules[k as keyof typeof ROLE_MAPS] as Record<string, string[]>
+          if (!isObj(v)) warnings.push(`rules.${k}: phải là object { "${keys[0]}": [...], "${keys[1]}": [...], ... }, bỏ qua`)
           else
             for (const [f, list] of Object.entries(v)) {
-              if ((ITEM_KEYS as readonly string[]).includes(f)) rules.itemColumns[f as ItemField] = parseList(list, `rules.itemColumns.${f}`, warnings)
-              else warnings.push(`rules.itemColumns.${f}: chỉ nhận ${ITEM_KEYS.join(' / ')}, bỏ qua`)
+              if (keys.includes(f)) target[f] = parseList(list, `rules.${k}.${f}`, warnings)
+              else warnings.push(`rules.${k}.${f}: chỉ nhận ${keys.join(' / ')}, bỏ qua`)
             }
         } else warnings.push(`rules.${k}: khóa không dùng, bỏ qua`)
       }

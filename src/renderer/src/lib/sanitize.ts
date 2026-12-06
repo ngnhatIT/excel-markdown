@@ -79,6 +79,12 @@ export function sanitizeHtml(html: string, opts: SanitizeOptions = {}): string {
       i = gt + 1
       continue
     }
+    // Ô đánh dấu của task list (`- [x]`): chỉ giữ checkbox, luôn disabled, không thuộc tính nào khác
+    if (tag === 'input' && !closing && /^checkbox$/i.test(attr(raw, 'type') ?? '')) {
+      out += `<input type="checkbox" disabled${/\schecked(?![\w-])/i.test(raw) ? ' checked' : ''}>`
+      i = gt + 1
+      continue
+    }
     if (!tag || !ALLOWED_TAGS.has(tag)) {
       // Thẻ lạ: bỏ thẻ, giữ nội dung text bên trong
       i = gt + 1
@@ -96,6 +102,9 @@ export function sanitizeHtml(html: string, opts: SanitizeOptions = {}): string {
     } else if (tag === 'code' && /^language-[\w-]+$/.test(attr(raw, 'class') ?? '')) {
       // Giữ nhãn ngôn ngữ của khối code (vd language-mermaid để vẽ sơ đồ)
       out += `<code class="${attr(raw, 'class')}">`
+    } else if (tag === 'ol' && /^\d+$/.test(attr(raw, 'start') ?? '')) {
+      // Danh sách đánh số tiếp sau bảng / khối code (`3.`) không bị đếm lại từ 1
+      out += `<ol start="${attr(raw, 'start')}">`
     } else {
       out += `<${tag}>`
     }

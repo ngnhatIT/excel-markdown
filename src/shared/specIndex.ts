@@ -32,11 +32,42 @@ const USAGE_KIND_LABELS = new Set(['更新種別', '処理種別', 'アクセス
 const USAGE_PHYS = new Set(['項目名', '物理名', 'カラム名', '項目物理名', 'カラム物理名', 'column', 'columnname'].map(normLabel))
 const USAGE_LOGI = new Set(['項目名(日本語)', '論理名', '項目論理名', 'カラム論理名'].map(normLabel))
 const USAGE_SRC = new Set(['入力元情報', '入力元テーブル', 'source', 'nguồn'].map(normLabel))
+/** Mọi bộ nhãn meta mà chỉ mục dùng: nhãn có sẵn + nhãn dự án (x2m.json `rules.labels`, `screenIdLabels`, `transitionLabels`). */
+interface LabelSets {
+  screenId: Set<string>
+  screenName: Set<string>
+  transition: Set<string>
+  funcId: Set<string>
+  funcName: Set<string>
+  usageId: Set<string>
+  usageName: Set<string>
+  usageKind: Set<string>
+  usagePhys: Set<string>
+  usageLogi: Set<string>
+  usageSrc: Set<string>
+}
+const plus = (base: Set<string>, extra: string[] | undefined): Set<string> => (extra?.length ? new Set([...base, ...extra.map(normLabel)]) : base)
+function labelSets(rules?: ProjectRules): LabelSets {
+  const l = rules?.labels
+  return {
+    screenId: plus(SCREEN_ID_LABELS, rules?.screenIdLabels),
+    screenName: plus(SCREEN_NAME_LABELS, l?.screenName),
+    transition: plus(TRANSITION_LABELS, rules?.transitionLabels),
+    funcId: plus(FUNC_ID_LABELS, l?.functionId),
+    funcName: plus(FUNC_NAME_LABELS, l?.functionName),
+    usageId: plus(USAGE_ID_LABELS, l?.tableId),
+    usageName: plus(USAGE_NAME_LABELS, l?.tableName),
+    usageKind: plus(USAGE_KIND_LABELS, l?.crudKind),
+    usagePhys: plus(USAGE_PHYS, l?.columnName),
+    usageLogi: plus(USAGE_LOGI, l?.columnLogical),
+    usageSrc: plus(USAGE_SRC, l?.columnSource),
+  }
+}
 const SQL_OPS: Record<CrudOp, RegExp> = { C: /\b(?:INSERT|MERGE|UPSERT)\b/i, R: /\bSELECT\b/i, U: /\b(?:UPDATE|MERGE|UPSERT)\b/i, D: /\b(?:DELETE|TRUNCATE)\b/i }
 const PHYS_RE = /^[A-Za-z_][A-Za-z0-9_$#]*$/
 
 /** Khối テーブル編集仕様 của một tài liệu. Phần ghi 全文削除 (đã xóa khỏi thiết kế) bị bỏ qua. */
-function parseUsages(rel: string, lines: string[], heading: string[], section: number[], extra?: ProjectRules['crudVerbs']): { usages: TableUsage[]; blockLines: Set<number> } {
+function parseUsages(rel: string, lines: string[], heading: string[], section: number[], L: LabelSets, extra?: ProjectRules['crudVerbs']): { usages: TableUsage[]; blockLines: Set<number> } {
   const usages: TableUsage[] = []
   const blockLines = new Set<number>()
   // Dấu 全文削除: dòng trích dẫn (`> ...全文削除`) hoặc dòng ngắn chỉ ghi dấu, ngoài code fence, trong phần có テーブルID
@@ -49,7 +80,7 @@ function parseUsages(rel: string, lines: string[], heading: string[], section: n
     if (pf || nf !== undefined) return
     if (/^\s*>.*全文削除/.test(l) || /^\s*[^|\-*+\s>][^|]{0,30}全文削除\s*$/.test(l)) deleted.add(section[i])
     const m = META_RE.exec(plain(l))
-    if (m && USAGE_ID_LABELS.has(normLabel(m[1]))) usageSec.add(section[i])
+    if (m && L.usageId.has(normLabel(m[1]))) usageSec.add(section[i])
   })
   for (const s of deleted) if (!usageSec.has(s)) deleted.delete(s)
   // Phần đã xóa khỏi thiết kế: không tham chiếu, không CRUD
@@ -61,10 +92,12 @@ function parseUsages(rel: string, lines: string[], heading: string[], section: n
   const docOwner = (): { id: string; name: string } => {
     if (first) return first
     const meta = lines.map((l) => META_RE.exec(plain(l))).map((m) => (m ? { label: normLabel(m[1]), value: stripFormula(m[2]) } : null))
-    for (const ids of [SCREEN_ID_LABELS, FUNC_ID_LABELS]) {
+    for (const [ids, names] of [
+      [L.screenId, L.screenName],
+      [L.funcId, L.funcName],
+    ]) {
       const k = meta.findIndex((m) => m && m.value && ids.has(m.label))
       if (k < 0) continue
-      const names = ids === SCREEN_ID_LABELS ? SCREEN_NAME_LABELS : FUNC_NAME_LABELS
       const name = meta.slice(k + 1, k + 6).find((m) => m && m.value && names.has(m.label))?.value ?? ''
       return (first = { id: (meta[k] as { value: string }).value.normalize('NFKC'), name })
     }
@@ -84,9 +117,9 @@ function parseUsages(rel: string, lines: string[], heading: string[], section: n
     }
     if (cur && line.trimStart().startsWith('|') && isDelimRow(lines[i + 1] ?? '')) {
       const head = splitTableRow(line).map((c) => normLabel(plain(c)))
-      const phys = head.findIndex((h) => USAGE_PHYS.has(h))
-      const logi = head.findIndex((h) => USAGE_LOGI.has(h))
-      const src = head.findIndex((h) => USAGE_SRC.has(h))
+      const phys = head.findIndex((h) => L.usagePhys.has(h))
+      const logi = head.findIndex((h) => L.usageLogi.has(h))
+      const src = head.findIndex((h) => L.usageSrc.has(h))
       const u: TableUsage = cur
       cur = null
       if (phys < 0) continue
@@ -106,11 +139,11 @@ function parseUsages(rel: string, lines: string[], heading: string[], section: n
     if (!m) continue
     const label = normLabel(m[1])
     const value = stripFormula(m[2])
-    if (SCREEN_ID_LABELS.has(label)) screen = { id: value.normalize('NFKC'), name: '' }
-    else if (SCREEN_NAME_LABELS.has(label)) screen.name ||= value
-    else if (FUNC_ID_LABELS.has(label)) func = { id: value.normalize('NFKC'), name: '' }
-    else if (FUNC_NAME_LABELS.has(label)) func.name ||= value
-    else if (USAGE_ID_LABELS.has(label)) {
+    if (L.screenId.has(label)) screen = { id: value.normalize('NFKC'), name: '' }
+    else if (L.screenName.has(label)) screen.name ||= value
+    else if (L.funcId.has(label)) func = { id: value.normalize('NFKC'), name: '' }
+    else if (L.funcName.has(label)) func.name ||= value
+    else if (L.usageId.has(label)) {
       const table = /^[A-Za-z_][A-Za-z0-9_$#.]*/.exec(value.normalize('NFKC'))?.[0] ?? ''
       cur = null
       if (!table || deleted.has(section[i])) continue
@@ -118,10 +151,10 @@ function parseUsages(rel: string, lines: string[], heading: string[], section: n
       cur = { rel, line: i + 1, heading: heading[i], table, logical: '', ops: '', kind: '', owner: owner.id, ownerName: owner.name, columns: [], sources: [] }
       usages.push(cur)
       blockLines.add(i + 1)
-    } else if (cur && USAGE_NAME_LABELS.has(label)) {
+    } else if (cur && L.usageName.has(label)) {
       cur.logical = value
       blockLines.add(i + 1)
-    } else if (cur && USAGE_KIND_LABELS.has(label)) {
+    } else if (cur && L.usageKind.has(label)) {
       cur.kind = value
       const sql = CRUD_ORDER.filter((op) => SQL_OPS[op].test(value))
       cur.ops = (sql.length > 0 ? sql : crudOpsOf(value, extra)).join('')
@@ -144,8 +177,7 @@ interface RawEdge extends SpecLoc {
 export function buildSpecIndex(input: SpecDoc[], project?: SpecProject, opts: { headingScreens?: boolean } = {}): SpecIndex {
   const docs = input.slice(0, SPEC_MAX_DOCS)
   const rules = project?.rules
-  const screenIdLabels = new Set([...SCREEN_ID_LABELS, ...(rules?.screenIdLabels ?? []).map(normLabel)])
-  const transitionLabels = new Set([...TRANSITION_LABELS, ...(rules?.transitionLabels ?? []).map(normLabel)])
+  const L = labelSets(rules)
   const extraAmbiguous = rules?.ambiguousWords ?? []
   const screens: SpecScreen[] = []
   const tables: TableDef[] = []
@@ -218,15 +250,15 @@ export function buildSpecIndex(input: SpecDoc[], project?: SpecProject, opts: { 
       const label = normLabel(m[1])
       const value = stripFormula(m[2])
       if (!value) return
-      if (screenIdLabels.has(label)) {
+      if (L.screenId.has(label)) {
         current = { ...loc(i), id: value.normalize('NFKC'), name: pendingName, end: section.lastIndexOf(section[i]) + 1 }
         screens.push(current)
         if (!screenSec.has(up(current.id))) screenSec.set(up(current.id), `${doc.rel}#${section[i]}`)
         pendingName = ''
-      } else if (SCREEN_NAME_LABELS.has(label)) {
+      } else if (L.screenName.has(label)) {
         if (current && !current.name) current.name = value
         else pendingName = value
-      } else if (transitionLabels.has(label)) {
+      } else if (L.transition.has(label)) {
         const cur = current as SpecScreen | null
         // Chỉ đường dẫn menu thật (`1. A/B/C` hoặc có 【アンカー】, ≥ 3 đoạn); `一覧/詳細`, ngày `2026/01/27` giữ đường cũ
         const crumb = !ARROW_SPLIT.test(value) && value.split(/[/／]/).length >= 3 && /^\d+\s*[.．、)）]|【[^【】]*】/.test(value)
@@ -248,7 +280,7 @@ export function buildSpecIndex(input: SpecDoc[], project?: SpecProject, opts: { 
         mine.push(sc)
       }
     }
-    for (const def of parseTableDefs(doc.text, doc.rel)) {
+    for (const def of parseTableDefs(doc.text, doc.rel, rules)) {
       tables.push(def)
       if (!tableSec.has(up(def.tableName))) tableSec.set(up(def.tableName), `${doc.rel}#${section[def.line - 1]}`)
       const set = defLines.get(doc.rel) ?? new Set<number>()
@@ -257,7 +289,7 @@ export function buildSpecIndex(input: SpecDoc[], project?: SpecProject, opts: { 
       defLines.set(doc.rel, set)
     }
     // Khối テーブル編集仕様: không quét tham chiếu trong khối (CRUD lấy thẳng từ 更新種別, không đoán từ heading)
-    const pu = parseUsages(doc.rel, lines, heading, section, rules?.crudVerbs)
+    const pu = parseUsages(doc.rel, lines, heading, section, L, rules?.crudVerbs)
     usages.push(...pu.usages)
     if (pu.blockLines.size > 0) defLines.set(doc.rel, new Set([...(defLines.get(doc.rel) ?? []), ...pu.blockLines]))
   }
@@ -327,14 +359,15 @@ export function buildSpecIndex(input: SpecDoc[], project?: SpecProject, opts: { 
   const alias = new Map<string, string>()
   for (const e of raw) {
     for (const end of [e.from, e.to]) {
-      const { id, name } = splitEndpoint(end)
+      const { id, name } = splitEndpoint(end.normalize('NFKC'))
       if (id && name && !alias.has(normName(name))) alias.set(normName(name), id)
     }
   }
   const nodes = new Map<string, SpecNode>()
   for (const s of screenById.values()) nodes.set(s.id, { key: s.id, label: s.name ? `${s.id} ${s.name}` : s.id, screen: true })
   const resolve = (end: string): string => {
-    const { id, name } = splitEndpoint(end)
+    // NFKC như lúc định nghĩa 画面ID: `ＳＣＲ００１` (toàn góc) trong 画面遷移 vẫn là SCR001
+    const { id, name } = splitEndpoint(end.normalize('NFKC'))
     const byId = (x: string): SpecScreen | undefined => screenById.get(up(x))
     const hit = (id && byId(id)) || screenByName.get(normName(end)) || (name && screenByName.get(normName(name))) || (alias.has(normName(end)) ? byId(alias.get(normName(end)) as string) : undefined)
     if (hit) return hit.id
@@ -370,7 +403,7 @@ export function buildSpecIndex(input: SpecDoc[], project?: SpecProject, opts: { 
       if (lg.length >= 2) logical.set(lg, [...(logical.get(lg) ?? []), { table: t.tableName, name: c.name }])
     }
   }
-  const cjkTables = [...tableByName.values()].map((t) => t.tableName).filter((n) => !isAscii(n) && n.length >= MIN_NAME)
+  const cjkTables = [...tableByName.values()].map((t) => t.tableName).filter((n) => !isAscii(n) && n.length >= MIN_NAME).sort((a, b) => b.length - a.length)
 
   const screenLines = new Set(screens.map((s) => `${s.rel}:${s.line}`))
   const refs: SpecRef[] = []
@@ -383,7 +416,10 @@ export function buildSpecIndex(input: SpecDoc[], project?: SpecProject, opts: { 
     for (let i = 0; i < info.lines.length && !refsTruncated; i++) {
       const lineNo = i + 1
       if (skip?.has(lineNo) || info.lines[i].length > MAX_LINE) continue
-      const text = plain(info.lines[i])
+      const rawText = plain(info.lines[i])
+      // Chữ toàn góc (`ＳＣＲ００１`, `ＴＢＬ＿Ａ`) quét như bán góc; chỉ khi NFKC giữ nguyên độ dài để lấy lại được chữ gốc cho `term` (tô sáng)
+      const nfkc = rawText.normalize('NFKC')
+      const text = nfkc.length === rawText.length ? nfkc : rawText
       const sec = `${doc.rel}#${info.section[i]}`
       const seen = new Set<string>()
       const add = (kind: SpecRefKind, name: string, table: string, term: string, at: number): void => {
@@ -396,7 +432,8 @@ export function buildSpecIndex(input: SpecDoc[], project?: SpecProject, opts: { 
           return
         }
         seen.add(k)
-        refs.push({ kind, name, table, term, rel: doc.rel, line: lineNo, heading: info.heading[i], snippet: snippetOf(text, at) })
+        const pos = text === rawText ? -1 : text.indexOf(term, at)
+        refs.push({ kind, name, table, term: pos < 0 ? term : rawText.slice(pos, pos + term.length), rel: doc.rel, line: lineNo, heading: info.heading[i], snippet: snippetOf(rawText, at), ...(kind === 'screen' ? {} : { ops: crudOpsOf(text.split(term).join(' '), rules?.crudVerbs).join('') }) })
       }
       for (const m of text.matchAll(TOKEN_RE)) {
         const tok = m[0].replace(/[-.]+$/, '')
@@ -421,7 +458,9 @@ export function buildSpecIndex(input: SpecDoc[], project?: SpecProject, opts: { 
             continue
           }
         }
-        for (const p of parts) {
+        // `CUST_CD-DELETE_FLG`: cả cụm không phải tên nào thì thử từng vế quanh dấu `-`
+        const known = (p: string): boolean => tableByName.has(up(p)) || columnName.has(up(p)) || screenById.has(up(p))
+        for (const p of parts.flatMap((x) => (x.includes('-') && !known(x) ? x.split('-') : [x]))) {
           if (p.length < MIN_NAME) continue
           const t = tableByName.get(up(p))
           if (t) add('table', t.tableName, '', p, at)
@@ -431,9 +470,13 @@ export function buildSpecIndex(input: SpecDoc[], project?: SpecProject, opts: { 
           if (s) add('screen', s.id, '', p, at)
         }
       }
+      // Tên dài trước, che chỗ đã khớp: dòng chỉ nhắc `顧客マスタ履歴` không tính là nhắc `顧客マスタ`
+      let rest = text
       for (const name of cjkTables) {
-        const at = text.indexOf(name)
-        if (at >= 0) add('table', name, '', name, at)
+        const at = rest.indexOf(name)
+        if (at < 0) continue
+        add('table', name, '', name, at)
+        rest = rest.split(name).join(' '.repeat(name.length))
       }
       // Tên logic: chỉ khi đứng nguyên một ô bảng (vd 項目名 của 画面項目定義 trùng 論理名 của cột)
       if (text.trimStart().startsWith('|')) {

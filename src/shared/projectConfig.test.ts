@@ -77,6 +77,20 @@ describe('rules.itemColumns', () => {
   })
 })
 
+describe('rules.labels / rules.tableColumns', () => {
+  it.each(['toString', 'constructor', '__proto__'])('khóa kế thừa (%s) -> cảnh báo, không throw', (k) => {
+    const r = parseProjectConfig(`{"rules":{"${k}":{"a":["b"]}}}`)
+    expect(r.warnings.join('\n')).toContain(`rules.${k}`)
+  })
+  it('nhận vai trò hợp lệ, vai trò lạ và kiểu sai bị bỏ kèm cảnh báo', () => {
+    const r = parseProjectConfig('{"rules":{"labels":{"tableId":["表ID"],"x":["a"]},"tableColumns":["a"]}}')
+    expect(r.config.rules.labels).toEqual({ ...EMPTY_RULES.labels, tableId: ['表id'] })
+    expect(r.config.rules.tableColumns).toEqual(EMPTY_RULES.tableColumns)
+    expect(r.warnings.join('\n')).toContain('rules.labels.x')
+    expect(r.warnings.join('\n')).toContain('rules.tableColumns: phải là object')
+  })
+})
+
 describe('starterProjectConfig', () => {
   it('file mẫu đọc lại không cảnh báo và giữ tùy chọn convert (trừ range)', async () => {
     const { starterProjectConfig } = await import('./projectConfig')
@@ -85,5 +99,12 @@ describe('starterProjectConfig', () => {
     expect(r.warnings).toEqual([])
     expect(r.config.convert.frontMatter).toBe(true)
     expect(r.config.convert).toEqual({ frontMatter: true })
+  })
+  it('file mẫu ghi sẵn mọi vai trò của rules.labels / rules.tableColumns (mảng rỗng) để người dùng điền', async () => {
+    const { starterProjectConfig } = await import('./projectConfig')
+    const { DEFAULT_OPTIONS } = await import('./types')
+    const { rules } = JSON.parse(starterProjectConfig(DEFAULT_OPTIONS))
+    expect(rules.labels).toEqual(EMPTY_RULES.labels)
+    expect(rules.tableColumns).toEqual(EMPTY_RULES.tableColumns)
   })
 })

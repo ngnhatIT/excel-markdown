@@ -32,6 +32,8 @@ describe('改訂履歴 từ diff', () => {
     expect(md[0]).toBe('| 版数 | 改訂日 | 改訂者 | 改訂箇所 | 改訂内容 |')
     expect(md[2]).toBe('| 1.2 | 2026/11/08 | 山田 | A › B | x\\|y |')
     expect(md[3]).toBe('|  |  |  | C | z<br>w |')
+    // `|` đã thoát sẵn (heading lấy từ bảng Markdown) không bị thoát lần hai
+    expect(revisionTable([{ place: 'A', content: 'x\\|y' }], meta, 'ja', 'md').split('\n')[2]).toBe('| 1.2 | 2026/11/08 | 山田 | A | x\\|y |')
     expect(revisionTable(rows, meta, 'ja', 'tsv').split('\n')[2]).toBe('\t\t\tC\tz w')
   })
 

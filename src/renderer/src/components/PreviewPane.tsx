@@ -17,7 +17,7 @@ import { DdlPopover, ErDialog } from './TableDefTools'
 import { TestDesignDialog } from './TestDesignTools'
 import { buildTestDesign } from '../../../shared/testDesign'
 import { parseTableDefs, type TableDef } from '../../../shared/tableDef'
-import { fenceAfter } from '../../../shared/mdLines'
+import { atxHeading, fenceAfter, isDelimRow } from '../../../shared/mdLines'
 import { cn, copyText, matchHeadingText, toast } from '../lib/utils'
 import { btnGhost, btnSm, cx } from '../lib/ui'
 import { getLocale, LOCALES, t as tr, useLang, useT } from '../i18n'
@@ -44,14 +44,52 @@ interface OutlineItem {
   tsvBlock?: string
   colCount?: number
   rowCount?: number
-  /** Dòng header của bảng (tính từ 1), để khớp với TableDef.line */
+  /** Dòng (tính từ 1) của heading / header của bảng, để khớp với TableDef.line và nhảy đúng heading trùng tên */
   line?: number
+}
+
+let scrollAnim = 0
+/** Cuộn `el` vào khung xem. Tự chạy hiệu ứng mượt thay cho `behavior: 'smooth'` của trình duyệt: cuộn mượt gốc đang chạy
+ * không dừng được và cộng dồn vào lần nhảy kế tiếp (bấm kết quả tìm kiếm rồi Lùi / bấm link ngay là lệch cả trăm px). */
+function scrollToEl(container: HTMLElement, el: Element, block: 'start' | 'center', smooth: boolean): void {
+  cancelAnimationFrame(scrollAnim)
+  const from = container.scrollTop
+  el.scrollIntoView({ behavior: 'instant', block })
+  const to = container.scrollTop
+  if (!smooth || to === from || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  container.scrollTop = from
+  const t0 = performance.now()
+  // Người dùng tự cuộn / bấm giữa chừng thì thôi
+  const stop = (): void => cancelAnimationFrame(scrollAnim)
+  for (const e of ['wheel', 'pointerdown', 'keydown']) container.addEventListener(e, stop, { once: true, passive: true })
+  const step = (now: number): void => {
+    const k = Math.min(1, (now - t0) / 260)
+    container.scrollTop = from + (to - from) * (1 - (1 - k) ** 3)
+    if (k < 1) scrollAnim = requestAnimationFrame(step)
+  }
+  scrollAnim = requestAnimationFrame(step)
+}
+
+/** Heading (phần tử DOM) chứa dòng `line` của file nguồn: đếm heading ATX ngoài khối code tới dòng đó.
+ * Chỉ nhận khi chữ khớp `expect` (nguồn có heading kiểu khác làm lệch số đếm thì bỏ, dùng cách tìm theo tên). */
+function headingAtLine(md: string, line: number | undefined, headings: HTMLElement[], expect: string): HTMLElement | undefined {
+  if (!line || !expect) return undefined
+  let n = 0
+  let fence = ''
+  for (const l of md.split(/\r?\n/).slice(0, line)) {
+    const nf = fenceAfter(fence, l)
+    if (nf !== undefined) fence = nf
+    else if (!fence && atxHeading(l)) n++
+  }
+  const el = headings[n - 1]
+  return el && matchHeadingText(el.textContent ?? '', expect) ? el : undefined
 }
 
 /** Trích xuất danh sách mục lục (Headings + Bảng) từ mã Markdown để nhảy nhanh & copy bảng. */
 export function extractOutline(md: string): OutlineItem[] {
   if (!md) return []
-  const lines = md.split('\n')
+  const lines = md.split(/\r?\n/) // file CRLF: `\r` cuối dòng làm regex heading không khớp
+  let para = false // dòng trước là chữ thường của đoạn văn (để nhận heading setext `===` / `---`)
   const items: OutlineItem[] = []
   let headingIdx = 0
   let tableIdx = 0
@@ -63,16 +101,26 @@ export function extractOutline(md: string): OutlineItem[] {
     const nf = fenceAfter(fence, line)
     if (nf !== undefined) fence = nf
     if (nf !== undefined || fence) {
+      para = false
       i++
       continue
     }
-    const hMatch = /^(#{1,4})\s+(.+)$/.exec(line)
+    // Heading setext (chữ rồi dòng `===` / `---`): marked dựng thành h1 / h2 nên phải đếm để chỉ số khớp DOM
+    if (para && /^ {0,3}(=+|-+)\s*$/.test(line)) {
+      items.push({ kind: 'heading', label: lines[i - 1].trim(), domIndex: headingIdx++ })
+      para = false
+      i++
+      continue
+    }
+    para = line.trim() !== '' && !/^ {0,3}([#>|]|[-*+]\s|\d+[.)]\s| )/.test(line)
+    const hMatch = /^ {0,3}(#{1,4})\s+(.+)$/.exec(line)
     if (hMatch) {
       const rawText = hMatch[2].replace(/\\([#*~_`[\]()<>|-])/g, '$1').trim()
       items.push({
         kind: 'heading',
         label: rawText,
         domIndex: headingIdx++,
+        line: i + 1,
       })
       i++
       continue
@@ -81,7 +129,7 @@ export function extractOutline(md: string): OutlineItem[] {
     if (
       line.startsWith('|') &&
       i + 1 < lines.length &&
-      /^\|[\s:-]+(\|[\s:-]+)+\|?$/.test(lines[i + 1].trim())
+      isDelimRow(lines[i + 1])
     ) {
       const line = i + 1
       const tableLines: string[] = []
@@ -97,7 +145,8 @@ export function extractOutline(md: string): OutlineItem[] {
           .map((c) =>
             c
               .trim()
-              .replace(/\\\|/g, '|')
+              // Bỏ dấu thoát Markdown (`CUST\_CD`, `\*必須`): dán vào Excel phải ra chữ gốc
+              .replace(/\\([\\`*_{}[\]()#+\-.!<>~&|])/g, '$1')
               .replace(/<br\s*\/?>/gi, ' ')
           )
       const headerCells = parseCells(tableLines[0])
@@ -155,6 +204,8 @@ export interface ScrollTarget {
   text?: string
   /** Nhảy ngay (link #anchor, Lùi/Tiến) thay vì cuộn mượt */
   instant?: boolean
+  /** Dòng (từ 1) trong file nguồn: chọn đúng heading khi nhiều heading trùng tên (【処理概要】 ở mỗi màn hình) */
+  line?: number
   seq: number
 }
 
@@ -255,8 +306,8 @@ export function PreviewPane({
     }
     // cắt ở ranh giới dòng trống gần nhất để không xé đôi bảng
     let cut = PREVIEW_LINE_LIMIT
-    while (cut > PREVIEW_LINE_LIMIT - 40 && lines[cut] !== '') cut--
-    if (lines[cut] !== '') cut = PREVIEW_LINE_LIMIT
+    while (cut > PREVIEW_LINE_LIMIT - 40 && lines[cut].trim() !== '') cut--
+    if (lines[cut].trim() !== '') cut = PREVIEW_LINE_LIMIT
     return { md: lines.slice(0, cut).join('\n'), truncated: true, hidden: lines.length - cut }
   }, [md, expanded])
 
@@ -300,13 +351,14 @@ export function PreviewPane({
     const targetHeading = scrollTarget.heading.trim()
     // Không heading, không chữ: về đầu file (Lùi/Tiến tới mục không có anchor)
     if (!targetHeading && !scrollTarget.text) {
+      cancelAnimationFrame(scrollAnim)
       container.scrollTo({ top: 0 })
       return
     }
     const headings = Array.from(body.querySelectorAll('h1, h2, h3, h4, h5, h6')) as HTMLElement[]
     // Slug kiểu GitHub trước (link `#anchor`), rồi mới so gần đúng (tiêu đề trích dẫn AI)
     const bySlug = targetHeading ? headings[uniqueSlugs(headings.map((h) => h.textContent ?? '')).indexOf(slugifyHeading(targetHeading))] : undefined
-    const matched = bySlug ?? (targetHeading ? headings.find((h) => matchHeadingText(h.textContent ?? '', targetHeading)) : undefined)
+    const matched = headingAtLine(md, scrollTarget.line, headings, targetHeading) ?? bySlug ?? (targetHeading ? headings.find((h) => matchHeadingText(h.textContent ?? '', targetHeading)) : undefined)
     if (scrollTarget.text) {
       const ranges = findTextRanges(body, scrollTarget.text.split(/\s+/))
       setSearchHighlight(ranges)
@@ -316,15 +368,16 @@ export function PreviewPane({
         : undefined
       const hit = after ?? ranges[0]
       if (hit) {
-        hit.startContainer.parentElement?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        if (hit.startContainer.parentElement) scrollToEl(container, hit.startContainer.parentElement, 'center', true)
         return
       }
     }
     if (targetHeading.toLowerCase() === 'tổng quan') {
-      container.scrollTo({ top: 0, behavior: 'smooth' })
+      cancelAnimationFrame(scrollAnim)
+      container.scrollTo({ top: 0 })
       return
     }
-    matched?.scrollIntoView({ behavior: scrollTarget.instant ? 'instant' : 'smooth', block: 'start' })
+    if (matched) scrollToEl(container, matched, 'start', !scrollTarget.instant)
   }, [scrollTarget, loading, html, display.truncated, tab])
 
   // lang: nhãn "Bảng: ..." theo ngôn ngữ giao diện
@@ -332,7 +385,7 @@ export function PreviewPane({
   const outline = useMemo(() => extractOutline(md), [md, lang])
   const tablesInOutline = useMemo(() => outline.filter((x) => x.kind === 'table'), [outline])
   // テーブル定義書: bảng có cột 物理名 + 型 -> nút DDL trên chip, nút ER trên thanh xem
-  const tableDefs = useMemo(() => parseTableDefs(md, title ?? ''), [md, title])
+  const tableDefs = useMemo(() => parseTableDefs(md, title ?? '', project?.rules), [md, title, project])
   const defByLine = useMemo(() => new Map(tableDefs.map((d) => [d.line, d])), [tableDefs])
   const hasOutlineBar = outline.length > 1 || tableDefs.length > 0
   const [ddl, setDdl] = useState<{ def: TableDef; x: number; y: number } | null>(null)
@@ -360,7 +413,7 @@ export function PreviewPane({
     const targets = body.querySelectorAll(selector)
     const el = targets[item.domIndex] as HTMLElement | undefined
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      scrollToEl(container, el, 'start', true)
     } else if (display.truncated) {
       // Mục nằm trong phần đang ẩn: mở hết rồi nhảy sau khi render
       setExpanded(true)

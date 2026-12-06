@@ -109,7 +109,7 @@ export function revisionRows(diff: SpecDiff, lang: RevLang = 'ja'): RevisionRow[
     .filter((r) => r.content !== '')
 }
 
-const mdCell = (s: string): string => s.replace(/\|/g, '\\|').replace(/\r?\n/g, '<br>')
+const mdCell = (s: string): string => s.replace(/(?<!\\)\|/g, '\\|').replace(/\r?\n/g, '<br>')
 
 /** Bảng 改訂履歴: 版数 / 改訂日 / 改訂者 chỉ ghi ở dòng đầu (một lần sửa đổi nhiều mục). */
 export function revisionTable(rows: RevisionRow[], meta: RevisionMeta, lang: RevLang, format: 'md' | 'tsv'): string {
