@@ -12,6 +12,10 @@ import { testDesignEn, testDesignJa, testDesignVi } from './testDesign'
 import { appEn, appJa, appVi } from './app'
 
 describe('i18n', () => {
+  it('So sánh: lời mời kéo thả và màn hình trống nhắc đủ Word ở mọi ngôn ngữ (app nhận .docx)', () => {
+    for (const d of [compareVi, compareEn, compareJa] as Record<string, string>[])
+      for (const k of ['compare.dropHint', 'compare.empty.desc']) expect(d[k], k).toContain('Word')
+  })
   it('đủ khóa ở mọi ngôn ngữ, không chuỗi rỗng, cùng tham số {x}', () => {
     const params = (s: string): string[] => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort()
     const pairs: [Record<string, string>, Record<string, string>][] = [

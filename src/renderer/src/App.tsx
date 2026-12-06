@@ -65,6 +65,10 @@ const safeDecode = (s: string): string => {
   }
 }
 
+/** File mở đầu tiên của một thư mục tài liệu: README / index gần gốc nhất, không có thì file đầu danh sách */
+const homeFile = (files: string[]): string =>
+  files.filter((f) => /(^|[\\/])(readme|index)\.md$/i.test(f)).sort((x, y) => x.length - y.length)[0] ?? files[0]
+
 export default function App(): React.ReactElement {
   const t = useT()
   const [options, setOptions] = useState<ConvertOptions>(DEFAULT_OPTIONS)
@@ -174,7 +178,7 @@ export default function App(): React.ReactElement {
         if (o) setOptions({ ...DEFAULT_OPTIONS, ...o })
         if (m === 'per-sheet' || m === 'per-workbook') setOutputMode(m)
         if (sc && typeof sc === 'object') setSavedChecks(sc)
-        if (am === 'excel2md' || am === 'mdview' || am === 'compare') setAppMode(am)
+        if ((am === 'excel2md' || am === 'mdview' || am === 'compare') && !openedByOs.current) setAppMode(am)
       } catch {
         /* bỏ qua: dùng mặc định */
       }
@@ -187,6 +191,16 @@ export default function App(): React.ReactElement {
 
   // Cột Tùy chọn thu gọn + thư mục/file Đọc Markdown lần trước (thư mục đã mất thì bỏ qua, không báo lỗi)
   const { openFolder: viewerOpenFolder, select: viewerSelect, openFiles: viewerOpenFiles } = viewer
+  /** Hệ điều hành vừa yêu cầu mở file (Open with, kéo vào exe, dòng lệnh): việc khôi phục phiên trước không được đè lên */
+  const openedByOs = useRef(false)
+  /** Người dùng mở thư mục: mở luôn README / index (gần gốc nhất), không có thì file đầu, để khung đọc không trống */
+  const openFolderAndRead = useCallback(
+    async (dir: string): Promise<void> => {
+      const files = await viewerOpenFolder(dir)
+      if (files?.length) void viewerSelect(homeFile(files))
+    },
+    [viewerOpenFolder, viewerSelect]
+  )
   useEffect(() => {
     window.api
       .storeGet<boolean>('sideCollapsed')
@@ -206,7 +220,7 @@ export default function App(): React.ReactElement {
         ])
         if (typeof root !== 'string' || root === '') return
         const files = await viewerOpenFolder(root, true)
-        if (files && typeof file === 'string' && files.includes(file)) void viewerSelect(file)
+        if (files?.length && !openedByOs.current) void viewerSelect(typeof file === 'string' && files.includes(file) ? file : homeFile(files))
       } catch {
         /* bỏ qua: bắt đầu với chế độ đọc trống */
       }
@@ -321,6 +335,7 @@ export default function App(): React.ReactElement {
   useEffect(
     () =>
       window.api.onOpenFiles((paths) => {
+        openedByOs.current = true
         const md = paths.filter((p) => MD_EXT.test(p))
         const excel = paths.filter((p) => !MD_EXT.test(p))
         if (md.length > 0) {
@@ -378,11 +393,11 @@ export default function App(): React.ReactElement {
   const pickViewerFolder = useCallback(async () => {
     try {
       const dir = await window.api.openMarkdownFolder()
-      if (dir) await viewerOpenFolder(dir)
+      if (dir) await openFolderAndRead(dir)
     } catch (err) {
       toast(errMsg(err), 'err')
     }
-  }, [viewerOpenFolder])
+  }, [openFolderAndRead])
 
   const pickViewerFiles = useCallback(async () => {
     try {
@@ -404,14 +419,15 @@ export default function App(): React.ReactElement {
         if (paths.some((p) => EXCEL_EXT.test(p))) toast(hintExcelFile(), 'err')
         viewerOpenFiles(paths.filter((p) => MD_EXT.test(p)))
         const dir = paths.find((p) => !MD_EXT.test(p) && !EXCEL_EXT.test(p))
-        if (dir) void viewerOpenFolder(dir)
+        // Thả kèm file .md: giữ file người dùng vừa thả, chỉ nạp cây thư mục
+        if (dir) void (paths.some((p) => MD_EXT.test(p)) ? viewerOpenFolder(dir) : openFolderAndRead(dir))
         return
       }
       if (paths.some((p) => MD_EXT.test(p))) toast(hintMdFile(), 'err')
       const rest = paths.filter((p) => !MD_EXT.test(p))
       if (rest.length > 0) void addPaths(rest)
     },
-    [appMode, addPaths, viewerOpenFiles, viewerOpenFolder, compare]
+    [appMode, addPaths, viewerOpenFiles, viewerOpenFolder, openFolderAndRead, compare]
   )
 
   const removeFile = useCallback(
@@ -863,7 +879,7 @@ export default function App(): React.ReactElement {
       <Header
         projects={projects}
         currentProject={viewerRoot}
-        onOpenProject={(d) => void viewerOpenFolder(d)}
+        onOpenProject={(d) => void openFolderAndRead(d)}
         onPickFiles={isCompare ? pickCompareFile : isView ? pickViewerFolder : pickFiles}
         mode={appMode}
         onLangChange={changeLang}

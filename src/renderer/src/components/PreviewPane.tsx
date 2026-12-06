@@ -428,8 +428,8 @@ export function PreviewPane({
 
   return (
     <>
-      {/* @container: nhãn nút ẩn (chỉ còn icon + tooltip) khi khung xem hẹp, để thanh công cụ giữ một hàng */}
-      <div className="x2m-preview-bar @container flex min-h-10 flex-wrap items-center justify-between gap-2 border-b border-line-subtle px-3 py-1">
+      {/* @container: khung rộng (@5xl) thì một hàng; hẹp hơn thì hai hàng gọn: hàng 1 = tab + các nút, hàng 2 = tên file + số liệu (không cắt tên) */}
+      <div className="x2m-preview-bar @container flex min-h-10 flex-wrap items-center gap-x-1.5 gap-y-1 border-b border-line-subtle px-3 py-1 text-xs">
         <div className="x2m-tabs flex shrink-0 items-center gap-0.5 rounded-md border border-line-subtle bg-canvas p-0.5">
           <button
             className={cn(
@@ -462,16 +462,17 @@ export function PreviewPane({
             <IconMarkdown size={15} /> <span className="sr-only @4xl:not-sr-only">{t('preview.tab.source')}</span>
           </button>
         </div>
-        {/* flex-wrap: cửa sổ hẹp thì xuống dòng, không đẩy nút Lùi/Tiến + tên file tràn ra mép trái */}
-        <div className="x2m-preview-meta flex min-w-0 flex-1 basis-[20rem] flex-wrap items-center justify-end gap-1 text-xs">
+        {/* Khung hẹp: `contents` để các nút và tên file là con trực tiếp của thanh, tên file xuống hàng riêng (order-last, basis-full) */}
+        <div className="x2m-preview-meta contents min-w-0 flex-1 items-center justify-end gap-1 @5xl:flex">
           {leading}
+          <span className="flex-1 @5xl:hidden" />
           {title ? (
-            <span className="x2m-meta-stats dim mr-auto min-w-[14rem] flex-[1_1_14rem] truncate pl-1 text-dim" title={title}>
+            <span className="x2m-meta-stats dim order-last min-w-0 basis-full truncate pl-1 text-dim @5xl:order-none @5xl:mr-auto @5xl:min-w-[14rem] @5xl:flex-[1_1_14rem]" title={title}>
               <strong className="x2m-meta-title font-semibold text-ink">{title}</strong>
               {stats ? ` · ${t('preview.stats', { lines: stats.lines, tables: stats.tables, chars: stats.chars.toLocaleString(LOCALES[lang]), tokens: stats.tokens.toLocaleString(LOCALES[lang]) })}` : ''}
             </span>
           ) : (
-            <span className="dim text-dim">{noSelectionText ?? t('preview.noSheet')}</span>
+            <span className="dim order-last basis-full pl-1 text-dim @5xl:order-none @5xl:basis-auto">{noSelectionText ?? t('preview.noSheet')}</span>
           )}
           {zoom !== 1 && (
             <button className={cx('btn btn-sm btn-ghost', btnGhost, btnSm)} onClick={onResetZoom} title={t('preview.resetZoom')}>

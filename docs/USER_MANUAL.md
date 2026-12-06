@@ -666,7 +666,7 @@ bộ nhớ, đóng app là mất.
 ## 10. Cấu hình dự án `x2m.json`
 
 Đặt `x2m.json` trong thư mục tài liệu (thường ở gốc repo, commit cùng tài liệu) để cả đội convert ra cùng kết quả và
-dùng chung luật nhận diện. Không có file thì app chạy như mặc định. Chưa có thì bấm **Tạo x2m.json** ở cột Tùy chọn (khi đã chọn thư mục xuất): app ghi file mẫu
+dùng chung luật nhận diện. Không có file thì app chạy như mặc định. Chưa có thì bấm **Tạo x2m.json** ở cuối cột Tùy chọn (khi đã chọn thư mục xuất): app ghi file mẫu
 (chỉ gồm tùy chọn khác mặc định cùng các danh sách luật rỗng để điền), không bao giờ ghi đè file có sẵn.
 
 ```json

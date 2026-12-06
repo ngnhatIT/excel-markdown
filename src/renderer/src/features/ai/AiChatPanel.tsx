@@ -68,6 +68,9 @@ const QUICK_PROMPTS: Array<{ id: 'summary' | 'review' | 'tests' | 'cross'; scope
   { id: 'cross', scope: 'folder', Icon: IconCompare },
 ]
 
+/** Cuộc trò chuyện của phiên: khung này chỉ gắn ở chế độ Đọc Markdown, sang chế độ khác rồi quay lại không được mất chat (đóng app là mất) */
+let keptEntries: ChatEntry[] = []
+
 export function AiChatPanel({
   collapsed,
   onToggleCollapsed,
@@ -99,7 +102,10 @@ export function AiChatPanel({
   const [streamText, setStreamText] = useState('')
   const [apiKeyInput, setApiKeyInput] = useState('')
   const [scope, setScope] = useState<'folder' | 'active'>('folder')
-  const [entries, setEntries] = useState<ChatEntry[]>([])
+  const [entries, setEntries] = useState<ChatEntry[]>(() => keptEntries)
+  useEffect(() => {
+    keptEntries = entries
+  }, [entries])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
   const listRef = useRef<HTMLDivElement | null>(null)
@@ -228,6 +234,8 @@ export function AiChatPanel({
       if (!config.hasKey) {
         setShowKeyBox(true)
         toast(tr('ai.toast.needKey', { provider: providerInfo.label }), 'err')
+        // Đưa con trỏ tới đúng ô cần điền (sau khi khung key hiện ra)
+        setTimeout(() => document.querySelector<HTMLInputElement>('.x2m-ai-keybox-row input')?.focus(), 0)
         return
       }
 
@@ -236,6 +244,8 @@ export function AiChatPanel({
       const history: AiChatTurn[] = entries
         .filter((e) => !e.isError)
         .map((e) => ({ role: e.role, text: e.text }))
+        // Main chỉ dùng 12 message gần nhất và từ chối khi nhận quá 50: gửi cả cuộc trò chuyện dài thì mọi câu hỏi sau đó đều lỗi
+        .slice(-12)
 
       setEntries((prev) => [...prev, userEntry])
       setInput('')

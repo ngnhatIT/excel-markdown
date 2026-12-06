@@ -204,6 +204,20 @@ function sheetToGrid(
     const gr = m.s.r - ref.s.r
     const gc = m.s.c - ref.s.c
     const gec = Math.min(m.e.c - ref.s.c, (grid[0]?.length ?? 1) - 1)
+    // Tùy chọn vùng ô cắt ngang một ô gộp dọc (ô gốc ở phía trên vùng): dòng đầu của vùng nhận giá trị ô gốc như một ô gốc mới
+    if (clip && gr < 0 && gc >= 0 && gc < (grid[0]?.length ?? 0) && m.e.r >= ref.s.r) {
+      const v = getCell(ws, m.s.r, m.s.c, esc, formulas, ex)
+      const last = Math.min(m.e.r - ref.s.r, grid.length - 1)
+      if (v && !grid[0][gc]) {
+        grid[0][gc] = v
+        for (let rr = 1; rr <= last; rr++)
+          if (!grid[rr][gc]) {
+            grid[rr][gc] = v
+            vMergedCells.add(`${rr},${gc}`)
+          }
+      }
+      continue
+    }
     if (gr === bannerIdx) continue
     // Ô gốc nằm ngoài vùng quét (ô gốc rỗng hoặc ngoài !ref) -> không có gì để lan.
     if (gr < 0 || gr >= grid.length || gc < 0 || gc >= grid[gr].length) continue
@@ -227,9 +241,12 @@ function sheetToGrid(
   return { grid, hMergesByRow, vMergedCells, origin: ref.s }
 }
 
+/** Chữ của heading: dãy `#` cuối dòng (vd `C #`) là dấu đóng heading của Markdown và bị nuốt mất, nên escape. */
+const headingText = (v: string): string => v.replace(/(^|\s)(#+\s*)$/, '$1\\$2')
+
 function escCell(v: string, multiline: 'br' | 'space'): string {
   let s = v.replace(/\|/g, '\\|')
-  s = multiline === 'space' ? s.replace(/\r?\n/g, ' ') : s.replace(/\r?\n/g, '<br>')
+  s = multiline === 'space' ? s.replace(/\r?\n/g, ' ') : s.replace(/(\\?)\r?\n/g, (_m, b: string) => (b ? '\\\\' : '') + '<br>') // `\` cuối dòng sẽ escape dấu `<` của <br>: nhân đôi nó
   // Chỉ gộp space/tab ASCII. Khoảng trắng toàn角 (U+3000) là nội dung: căn chỉnh
   // giữa chữ và thụt lề dòng 2+ trong ô nhiều dòng của tài liệu tiếng Nhật.
   return s.replace(/[ \t]+/g, ' ').trim()
@@ -388,7 +405,8 @@ function tryMergeTwoRowHeader(
     const subVal = subRow[c] ?? ''
     if (sp) {
       const groupLabel = topRow[sp.sc] ?? ''
-      if (subVal !== '' && subVal !== groupLabel) hasSubLabels = true
+      // Tiêu đề con thật sự chia nhóm: phải có nhãn ở cột sau cột đầu của vùng gộp (không thì đó là dòng dữ liệu đầu của bảng 方眼紙)
+      if (c > sp.sc && subVal !== '' && subVal !== groupLabel) hasSubLabels = true
     } else {
       // Ngoài vùng merge ngang: dòng sub-header chỉ được rỗng hoặc trùng dòng trên (do merge dọc)
       if (subVal !== '' && subVal !== topVal) return null
@@ -635,6 +653,8 @@ export function sheetToMarkdown(
       }
       i = j
     } else {
+      // Nhãn 版数 / 作成者... nằm ngay trên dòng banner mà không có dòng giá trị bên dưới: vẫn ghi ra, không bỏ mất
+      if (versionLabels.length > 0) out.push(escCell(versionLabels.map((l) => l.v).join(' '), opts.multiline), '')
       i = i + 1
     }
   }
@@ -724,7 +744,7 @@ export function sheetToMarkdown(
         flushTable()
         lastMetaLabel = null
         startBlock()
-        out.push('### ' + v, '')
+        out.push('### ' + headingText(v), '')
       } else {
         flushTable()
         lastMetaLabel = null
@@ -735,7 +755,7 @@ export function sheetToMarkdown(
         const aboveTable =
           !isFootnoteText(fe) && !!nr && isTableHeaderRow(nr, nnr, nfe, nonEmptyCount(nr))
         startBlock()
-        out.push(aboveTable ? '### ' + v : '> ' + blk(v), '')
+        out.push(aboveTable ? '### ' + headingText(v) : '> ' + blk(v), '')
       }
       continue
     }
@@ -782,7 +802,8 @@ export function sheetToMarkdown(
       if (isHeaderGhost(r, tableHeader)) {
         continue
       }
-      if (HEADER_LABELS.has(fe) && !vMergedCells.has(`${i},${feIdx}`)) {
+      // Chỉ mở bảng mới khi bảng đang mở cũng đánh số ở cột đó; `No` / `#` là giá trị dữ liệu (Yes / No) thì không cắt bảng
+      if (HEADER_LABELS.has(fe) && HEADER_LABELS.has(tableHeader[feIdx] ?? '') && !vMergedCells.has(`${i},${feIdx}`)) {
         flushTable()
         openTableAt(i)
       } else {

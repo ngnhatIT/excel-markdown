@@ -25,8 +25,11 @@ const CANON = new Set(Object.values(ALIAS))
 
 /** `VARCHAR(50)` -> { base: 'varchar', args: '50' }; base theo bảng ALIAS, kiểu lạ thì known=false. */
 function splitType(raw: string): { base: string; args: string; known: boolean } {
-  const m = raw.normalize('NFKC').trim().toLowerCase().match(/^([^(]*?)\s*(?:\(([^)]*)\))?\s*$/)
-  const name = (m?.[1] ?? '').replace(/\s+/g, ' ')
+  // Phần sau ngoặc thuộc tên kiểu: `timestamp(6) without time zone`, `bigint(20) unsigned`
+  const m = raw.normalize('NFKC').trim().toLowerCase().match(/^([^(]*?)\s*(?:\(([^)]*)\))?\s*([^()]*)$/)
+  const full = `${m?.[1] ?? ''} ${m?.[3] ?? ''}`.replace(/\s+/g, ' ').trim()
+  // Hậu tố lạ (unsigned, zerofill...) thì so theo tên kiểu gốc
+  const name = ALIAS[full] !== undefined || CANON.has(full) ? full : (m?.[1] ?? '').replace(/\s+/g, ' ')
   const args = (m?.[2] ?? '').replace(/\s+/g, '')
   const base = ALIAS[name] ?? (CANON.has(name) ? name : undefined)
   return { base: base ?? name, args, known: base !== undefined }

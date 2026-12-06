@@ -121,7 +121,7 @@ export function listRules(xml: string, wb: XLSX.WorkBook, sheet: string): ListRu
     const { r, c } = XLSX.utils.decode_cell(first[1].toUpperCase())
     let values: string[]
     if (formula.startsWith('"')) {
-      values = formula.replace(/^"|"$/g, '').split(',').map((v) => v.trim()).filter((v) => v !== '').slice(0, MAX_LIST_VALUES)
+      values = formula.replace(/^"|"$/g, '').replace(/""/g, '"').split(',').map((v) => v.trim()).filter((v) => v !== '').slice(0, MAX_LIST_VALUES)
     } else {
       const t = refTarget(wb, formula, sheet)
       values = t ? rangeValues(wb, t.sheet, t.range) : []
@@ -163,5 +163,14 @@ export function sheetExtras(wb: XLSX.WorkBook, sheetName: string): SheetExtras {
 }
 
 /** Các run của rich text (`cell.r` của SheetJS là XML `<r>` gốc) kèm cờ gạch ngang. */
-export const richRuns = (xml: string): { text: string; strike: boolean }[] =>
-  elements(xml, 'r').map((run) => ({ text: runsText(run), strike: hasStrike(inner(run, 'rPr') ?? '') }))
+export const richRuns = (xml: string): { text: string; strike: boolean }[] => {
+  const out: { text: string; strike: boolean }[] = []
+  for (const run of elements(xml, 'r')) {
+    const r = { text: runsText(run), strike: hasStrike(inner(run, 'rPr') ?? '') }
+    const last = out[out.length - 1]
+    // Gộp các run liền nhau cùng trạng thái gạch: `~~a~~~~b~~` không render thành gạch ngang
+    if (last && last.strike === r.strike) last.text += r.text
+    else out.push(r)
+  }
+  return out
+}

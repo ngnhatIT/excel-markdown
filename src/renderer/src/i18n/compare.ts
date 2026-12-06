@@ -22,7 +22,7 @@ export const compareVi = {
   'compare.loading': 'Đang đọc và so sánh…',
   'compare.empty.title': 'So sánh hai bản thiết kế',
   'compare.empty.desc':
-    'Chọn bản cũ và bản mới (Excel hoặc Markdown). App so theo sheet, theo mục 【…】 và theo dòng bảng khớp bằng cột khóa (No / 項番 / 項目ID). Mọi thứ chạy trên máy này.',
+    'Chọn bản cũ và bản mới (Excel, Word hoặc Markdown). App so theo sheet, theo mục 【…】 và theo dòng bảng khớp bằng cột khóa (No / 項番 / 項目ID). Mọi thứ chạy trên máy này.',
   'compare.noChanges': 'Hai bản giống nhau về nội dung.',
   'compare.sum.sections': '{n} mục thay đổi',
   'compare.sum.unitHint': 'Số dòng / dòng bảng thay đổi, gồm cả dòng của mục được thêm hoặc xóa nguyên mục.',
@@ -74,7 +74,7 @@ export const compareEn: CompareDict = {
   'compare.loading': 'Reading and comparing…',
   'compare.empty.title': 'Compare two versions of a spec',
   'compare.empty.desc':
-    'Choose the old and the new version (Excel or Markdown). The app compares by sheet, by 【…】 section and by table row matched on a key column (No / 項番 / 項目ID). Everything runs on this computer.',
+    'Choose the old and the new version (Excel, Word or Markdown). The app compares by sheet, by 【…】 section and by table row matched on a key column (No / 項番 / 項目ID). Everything runs on this computer.',
   'compare.noChanges': 'Both versions have the same content.',
   'compare.sum.sections': '{n} sections changed',
   'compare.sum.unitHint': 'Lines / table rows changed, including the lines of whole sections added or removed.',
@@ -118,13 +118,13 @@ export const compareJa: CompareDict = {
   'compare.new': '新版',
   'compare.pick': 'ファイルを選択…',
   'compare.clear': 'ファイルを外す',
-  'compare.dropHint': 'Excel または Markdown ファイルをここにドロップ',
+  'compare.dropHint': 'Excel・Word・Markdown ファイルをここにドロップ',
   'compare.swap': '旧版と新版を入れ替え',
   'compare.reload': '両方のファイルを再読み込み（編集後）',
   'compare.loading': '読み込み・比較中…',
   'compare.empty.title': '設計書の新旧比較',
   'compare.empty.desc':
-    '旧版と新版（Excel または Markdown）を選択してください。シート、【…】のセクション、キー列（No / 項番 / 項目ID）で対応付けた表の行ごとに比較します。処理はすべてこのPC内で行われます。',
+    '旧版と新版（Excel・Word・Markdown）を選択してください。シート、【…】のセクション、キー列（No / 項番 / 項目ID）で対応付けた表の行ごとに比較します。処理はすべてこのPC内で行われます。',
   'compare.noChanges': '2つの版の内容は同じです。',
   'compare.sum.sections': '変更セクション {n}',
   'compare.sum.unitHint': '変更された行・表の行の数です（セクションごと追加・削除された分の行も含みます）。',

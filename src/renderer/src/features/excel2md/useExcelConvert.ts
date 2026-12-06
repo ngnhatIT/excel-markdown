@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ConvertOptions, ConvertResultItem, FileItem, OutputMode } from '../../../../shared/types'
 import { errMsg, type ConvertProgress } from '../../lib/api'
 import { toast } from '../../lib/utils'
@@ -27,9 +27,10 @@ export function useExcelConvert({
 
   useEffect(() => window.api.onProgress((pr) => setProgress(pr)), [])
 
+  const starting = useRef(false)
   const doConvert = useCallback(async () => {
     // đang chạy (kể cả lần tạo Excel ở chế độ kia): không gửi lần mới, tránh xóa cờ converting khi main từ chối
-    if (converting) return
+    if (converting || starting.current) return
     if (files.length === 0) {
       toast(t('toast.excel.noFiles'), 'err')
       return
@@ -41,8 +42,13 @@ export function useExcelConvert({
       toast(t('toast.excel.noSheets'), 'err')
       return
     }
+    // Cờ đồng bộ: bấm Convert lần hai trong lúc còn chờ chọn thư mục / đọc x2m.json không được chạy song song rồi xóa cờ converting
+    starting.current = true
     const dir = await ensureOutDir()
-    if (!dir) return
+    if (!dir) {
+      starting.current = false
+      return
+    }
     // Thư mục xuất có thể vừa được chọn ở bước trên: áp x2m.json của nó (lỗi đọc thì convert theo tùy chọn hiện có)
     const cfg = await window.api.configFind(dir).catch(() => null)
     const opts = cfg ? { ...options, ...cfg.config.convert } : options
@@ -71,6 +77,7 @@ export function useExcelConvert({
     } catch (err) {
       toast(errMsg(err), 'err')
     } finally {
+      starting.current = false
       setConverting(false)
       window.setTimeout(() => setProgress(null), 1500)
     }

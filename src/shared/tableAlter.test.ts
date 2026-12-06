@@ -28,7 +28,7 @@ describe('toAlterSql', () => {
   })
 
   it('MySQL: MODIFY ghi đủ định nghĩa; Oracle: MODIFY (...) và ADD (...); SQL Server: ALTER COLUMN + nhắc 既定値', () => {
-    expect(alter(OLD, NEW, 'mysql')).toContain('ALTER TABLE TBL_CUSTOMER MODIFY COLUMN KBN CHAR(1) DEFAULT 1 NOT NULL;')
+    expect(alter(OLD, NEW, 'mysql')).toContain("ALTER TABLE TBL_CUSTOMER MODIFY COLUMN KBN CHAR(1) DEFAULT 1 NOT NULL COMMENT '区分';")
     const ora = alter(OLD, NEW, 'oracle')
     expect(ora).toContain('ALTER TABLE TBL_CUSTOMER MODIFY (CUST_NAME VARCHAR2(100));')
     expect(ora).toContain('ALTER TABLE TBL_CUSTOMER MODIFY (KBN DEFAULT 1 NOT NULL);')

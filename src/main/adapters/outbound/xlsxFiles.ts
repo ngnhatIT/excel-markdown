@@ -23,7 +23,8 @@ export function readWorkbook(filePath: string): WorkBook {
   let wb: WorkBook
   try {
     // bookFiles: giữ part gốc để đọc lớp vẽ (ảnh, shape) — xem domain/excel/drawings.ts
-    wb = XLSX.readFile(filePath, { cellDates: false, bookFiles: true })
+    // dateNF: ô ngày dùng định dạng ngày mặc định của Excel (numFmt 14) ra yyyy/m/d như Excel tiếng Nhật hiển thị, không phải m/d/yy kiểu Mỹ
+    wb = XLSX.readFile(filePath, { cellDates: false, bookFiles: true, dateNF: 'yyyy/m/d' })
   } catch (err) {
     // Lỗi fs (có code) và file có mật khẩu giữ nguyên để friendlyError dịch; còn lại là lỗi parse của file hỏng
     if ((err as { code?: unknown } | null)?.code !== undefined || /password-protected/i.test(String((err as Error)?.message))) throw err

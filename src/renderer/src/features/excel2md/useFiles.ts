@@ -44,7 +44,7 @@ export function useFiles(skipDelSheets: boolean, persist: (key: string, value: u
       for (const p of fresh) {
         try {
           const sheets = await window.api.listSheets(p, skipDelSheets)
-          patch((f) => f.path === p, { loading: false, sheets: withChecks(sheets, savedChecksRef.current[p]) })
+          patch((f) => f.path === p, { loading: false, error: undefined, sheets: withChecks(sheets, savedChecksRef.current[p]) })
         } catch (err) {
           patch((f) => f.path === p, { loading: false, error: errMsg(err) })
         }
@@ -58,12 +58,21 @@ export function useFiles(skipDelSheets: boolean, persist: (key: string, value: u
   }, [])
 
   /** Khôi phục danh sách đã xóa (nút Hoàn tác); file đã được thêm lại sau đó thì bỏ qua bản cũ. */
-  const restoreFiles = useCallback((old: FileItem[]) => {
-    setFiles((prev) => {
-      const known = new Set(prev.map((f) => f.path))
-      return [...old.filter((f) => !known.has(f.path)), ...prev]
-    })
-  }, [])
+  const restoreFiles = useCallback(
+    (old: FileItem[]) => {
+      setFiles((prev) => {
+        const known = new Set(prev.map((f) => f.path))
+        return [...old.filter((f) => !known.has(f.path)), ...prev]
+      })
+      // File bị xóa lúc còn đang nạp: kết quả nạp đã rơi mất trong lúc vắng mặt, nạp lại kẻo kẹt mãi ở "đang đọc"
+      for (const f of old.filter((x) => x.loading))
+        window.api.listSheets(f.path, skipDelSheets).then(
+          (sheets) => patch((x) => x.path === f.path, { loading: false, error: undefined, sheets: withChecks(sheets, savedChecksRef.current[f.path]) }),
+          (err) => patch((x) => x.path === f.path, { loading: false, error: errMsg(err) })
+        )
+    },
+    [skipDelSheets, patch]
+  )
 
   /** Đổi tick sheet của một file rồi nhớ lựa chọn (giữ tối đa MAX_REMEMBERED file). */
   const updateChecks = useCallback(
@@ -77,6 +86,8 @@ export function useFiles(skipDelSheets: boolean, persist: (key: string, value: u
             [f.path]: f.sheets.filter((x) => x.checked).map((x) => x.name),
           })
           const rec = Object.fromEntries(entries.slice(-MAX_REMEMBERED))
+          // Cập nhật ref ngay: "Chọn hết / Bỏ chọn hết" gọi hàm này cho nhiều file trong một tick, lần sau phải thấy lần trước
+          savedChecksRef.current = rec
           setSavedChecks(rec)
           persist('checkedSheets', rec)
         }
@@ -103,7 +114,7 @@ export function useFiles(skipDelSheets: boolean, persist: (key: string, value: u
       patch((f) => f.id === file.id, { loading: true, error: undefined })
       try {
         const sheets = await window.api.listSheets(file.path, skipDelSheets)
-        patch((f) => f.id === file.id, { loading: false, sheets: withChecks(sheets, savedChecksRef.current[file.path]) })
+        patch((f) => f.id === file.id, { loading: false, error: undefined, sheets: withChecks(sheets, savedChecksRef.current[file.path]) })
       } catch (err) {
         patch((f) => f.id === file.id, { loading: false, error: errMsg(err) })
       }
@@ -120,8 +131,8 @@ export function useFiles(skipDelSheets: boolean, persist: (key: string, value: u
         try {
           const sheets = await window.api.listSheets(f.path, skipDel)
           patch((x) => x.id === f.id, { loading: false, sheets: withChecks(sheets, savedChecksRef.current[f.path]) })
-        } catch {
-          patch((x) => x.id === f.id, { loading: false })
+        } catch (err) {
+          patch((x) => x.id === f.id, { loading: false, error: errMsg(err) })
         }
       }
     },

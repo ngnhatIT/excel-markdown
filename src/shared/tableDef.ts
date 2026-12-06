@@ -282,7 +282,8 @@ const RESERVED = new Set(
 
 /** Tên định danh SQL: chỉ bọc khi cần (ký tự lạ, từ khóa, bắt đầu bằng số). `a.b` an toàn giữ nguyên dạng schema.table. */
 export function quoteIdent(name: string, d: SqlDialect): string {
-  const safe = (p: string): boolean => /^[A-Za-z_][A-Za-z0-9_$#]*$/.test(p) && !RESERVED.has(p.toLowerCase())
+  // `#` chỉ an toàn không bọc ở Oracle / SQL Server; MySQL coi là mở đầu chú thích
+  const safe = (p: string): boolean => (d === 'oracle' || d === 'sqlserver' ? /^[A-Za-z_][A-Za-z0-9_$#]*$/ : /^[A-Za-z_][A-Za-z0-9_$]*$/).test(p) && !RESERVED.has(p.toLowerCase())
   if (name.split('.').every(safe)) return name
   if (d === 'mysql') return '`' + name.replace(/`/g, '``') + '`'
   if (d === 'sqlserver') return '[' + name.replace(/]/g, ']]') + ']'
@@ -302,8 +303,8 @@ function sqlDefault(v: string, d: SqlDialect): string {
   if (/^[+-]?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(s)) return s
   if (/^[+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(s)) return s.replace(/,/g, '')
   if (SQL_FUNCS.has(s.toUpperCase())) return s.toUpperCase()
-  // Hàm không tham số: now(), GETDATE(), gen_random_uuid()
-  if (/^[A-Za-z_][A-Za-z0-9_]*\(\)$/.test(s)) return s
+  // Lời gọi hàm: now(), CURRENT_TIMESTAMP(6), nextval('seq')
+  if (/^[A-Za-z_][A-Za-z0-9_.]*\(.*\)$/.test(s)) return s
   const quoted = /^'(.*)'$/.exec(s)
   return sqlString(quoted ? quoted[1].replace(/''/g, "'") : s, d)
 }
@@ -360,6 +361,9 @@ function columnDef(c: TableColumn, d: SqlDialect): string {
   const parts = [quoteIdent(c.name.trim(), d), colType(c, d)]
   if (c.default) parts.push('DEFAULT ' + sqlDefault(c.default, d))
   if (notNullOf(c)) parts.push('NOT NULL')
+  // MySQL: MODIFY / ADD thiếu COMMENT thì chú thích cột (論理名) đã có bị xóa
+  const label = oneLine(c.logical || c.comment)
+  if (d === 'mysql' && label) parts.push('COMMENT ' + sqlString(label, d))
   return parts.join(' ')
 }
 

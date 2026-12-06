@@ -2,7 +2,7 @@ import type { ConvertOptions, OutputMode, VerticalMergeMode } from '../../../../
 import type { FoundProjectConfig } from '../../../../shared/projectConfig'
 import { cn } from '../../lib/utils'
 import { SidePanel } from '../../components/SidePanel'
-import { btnGhost, btnSm, cx, input } from '../../lib/ui'
+import { btn, btnGhost, btnSm, cx, input } from '../../lib/ui'
 import { useT } from '../../i18n'
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent'
@@ -86,14 +86,6 @@ export function OptionsPanel({
       }
     >
       <div className="x2m-opts flex flex-col gap-2.5 px-3 pb-4 pt-3">
-        {!projectConfig && onCreateProjectConfig && (
-          <div className={`x2m-project-config ${optGroup} text-xs leading-[1.5]`} role="note">
-            <div className="text-dim">{t('opts.project.createHint')}</div>
-            <button type="button" className={cx('btn btn-sm btn-ghost self-start', btnGhost, btnSm)} onClick={onCreateProjectConfig}>
-              {t('opts.project.create')}
-            </button>
-          </div>
-        )}
         {projectConfig && (
           <div className={`x2m-project-config ${optGroup} text-xs leading-[1.5]`} role="note">
             <div className="font-semibold text-ink">{t('opts.project.title')}</div>
@@ -355,6 +347,16 @@ export function OptionsPanel({
             />
           </label>
         </div>
+
+        {/* Việc của cả đội, làm một lần: để cuối cột, không chắn preset của người mới dùng */}
+        {!projectConfig && onCreateProjectConfig && (
+          <div className={`x2m-project-config ${optGroup} text-xs leading-[1.5]`} role="note">
+            <div className="text-dim">{t('opts.project.createHint')}</div>
+            <button type="button" className={cx('btn btn-sm self-start', btn, btnSm)} onClick={onCreateProjectConfig}>
+              {t('opts.project.create')}
+            </button>
+          </div>
+        )}
 
         <div className="x2m-opt-note border-t border-line pt-2.5 text-xs leading-[1.55] text-faint">
           {t('opts.note')}

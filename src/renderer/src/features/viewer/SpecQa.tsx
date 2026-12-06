@@ -44,8 +44,8 @@ export function SpecQa({ index, onOpen }: { index: SpecIndex; onOpen: (rel: stri
         <p className="m-0 text-[13px] text-dim">{t('sm.qa.none')}</p>
       ) : (
         <div className="max-h-[65vh] overflow-auto rounded-md border border-line-subtle">
-          {/* table-fixed + cột phụ cố định: cột Câu hỏi luôn nhận phần rộng còn lại, kể cả khi cửa sổ hẹp */}
-          <table className="w-full table-fixed border-separate border-spacing-0 text-[12px]">
+          {/* table-fixed + cột phụ cố định: cột Câu hỏi nhận phần rộng còn lại; min-w để ở cửa sổ hẹp cột này không bị ép còn vài chữ một dòng (cuộn ngang) */}
+          <table className="w-full min-w-[46rem] table-fixed border-separate border-spacing-0 text-[12px]">
             <colgroup>
               <col className="w-[3em]" />
               <col className="w-[7.5em]" />

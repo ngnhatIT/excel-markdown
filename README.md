@@ -111,7 +111,7 @@ File không phải 基本設計 vẫn convert bình thường: lớp chung (bả
 
 Xem file `.md` như trang web (heading, bảng, code, ảnh, link, sơ đồ Mermaid), chỉ đọc, không sửa file.
 
-- **Mở thư mục** (nút ở thanh trên / `Ctrl+O` / kéo thả thư mục): cột trái là cây mọi file
+- **Mở thư mục** (nút ở thanh trên / `Ctrl+O` / kéo thả thư mục): app mở luôn `README.md` / `index.md` (không có thì file đầu tiên); cột trái là cây mọi file
   `.md` trong thư mục và thư mục con (kể cả thư mục bắt đầu bằng dấu chấm như `.review`; bỏ `node_modules`, `.git`, `.vscode`…; tối đa 5 000 file), có ô
   lọc, mục **Mới sửa**, sắp xếp theo Tên / Ngày sửa, ↑ / ↓ để chuyển file.
 - **Tìm trong nội dung**: bấm nút **Nội dung** cạnh ô lọc rồi gõ từ khóa (nhiều từ cách nhau bằng

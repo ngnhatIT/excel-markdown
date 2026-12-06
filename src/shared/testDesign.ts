@@ -285,7 +285,7 @@ export function buildTestDesign(md: string, opts: { source?: string; lang?: Test
       const fmtText = `${type} ${note} ${check}`.normalize('NFKC')
       const fmt = /数値|数字|整数|number|numeric|decimal|\bint/i.test(fmtText)
         ? { kind: tx.kNum, ex: 'abc' }
-        : /日付|日時|date|ngày/i.test(fmtText)
+        : /日付|日時|(?<![a-z])date|ngày/i.test(fmtText) // không khớp Update / candidate / validate
           ? { kind: tx.kDate, ex: '2026/13/45' }
           : /半角英数|英数字?|alphanumeric|alnum/i.test(fmtText)
             ? { kind: tx.kAlnum, ex: 'あいう' }

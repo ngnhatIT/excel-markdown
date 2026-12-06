@@ -306,8 +306,13 @@ try {
   await dropFiles([viewDir])
   check('Đọc Markdown: thả thư mục -> cây có docs, README.md', (await waitFor(`!!(${treeRow('docs')}) && !!(${treeRow('README.md')}) && !!(${treeRow('b.md')})`, 5000)) >= 0,
     await ev(`document.querySelector('.x2m-files')?.innerText`).catch(() => null))
+  check('Đọc Markdown: thả thư mục -> tự mở README.md', (await waitFor(`document.querySelector('.x2m-meta-title')?.textContent === 'README.md'`, 5000)) >= 0, await ev(`document.querySelector('.x2m-meta-title')?.textContent`))
   await ev(`(${treeRow('README.md')})?.querySelector('button')?.click(), 1`)
   check('Đọc Markdown: bấm README.md -> render h1', (await waitFor(`document.querySelector('.md-body h1')?.textContent === 'Trang chính'`, 5000)) >= 0)
+  check('Thanh xem trước: tên file + số liệu hiện đủ, không bị cắt',
+    await ev(`(() => { const e = document.querySelector('.x2m-meta-stats'); return !!e && e.scrollWidth <= e.clientWidth && /token/.test(e.textContent) })()`), await ev(`document.querySelector('.x2m-meta-stats')?.textContent`))
+  check('Tiêu đề cột bên có nền đặc (chữ cuộn bên dưới không hiện xuyên qua)',
+    await ev(`(() => { const e = document.querySelector('.x2m-side .x2m-pane-title'); const c = e && getComputedStyle(e).backgroundColor; return !!c && !/\\/\\s*0?\\.\\d|rgba\\([^)]*,\\s*0?\\.\\d+\\)|transparent/.test(c) })()`), await ev(`getComputedStyle(document.querySelector('.x2m-side .x2m-pane-title') ?? document.body).backgroundColor`))
   check('Đọc Markdown: ảnh tương đối hiện được (x2m-img)',
     (await waitFor(`(() => { const i = document.querySelector('.md-body img'); return !!i && i.src.startsWith('x2m-img:') && i.complete && i.naturalWidth === 1 })()`, 5000)) >= 0,
     await ev(`document.querySelector('.md-body img')?.outerHTML ?? null`).catch(() => null))
@@ -493,6 +498,10 @@ try {
     await ev(`[...document.querySelectorAll('.x2m-specmap-lint .x2m-specmap-hit')].some(b => b.innerText.startsWith('Cảnh báo') && b.innerText.includes('Cách viết mơ hồ') && b.innerText.includes('要確認') && b.innerText.includes('screens/SCR002_menu.md:17'))`),
     await ev(`document.querySelector('.x2m-specmap-lint')?.innerText ?? null`))
   // CRUD図: ma trận 画面 × テーブル, header dính, bấm ô -> bằng chứng -> mở tài liệu
+  await ev(`[...document.querySelectorAll('.x2m-specmap-tab')].find(b => b.textContent === '質問票')?.click(), 1`)
+  check('質問票: cột câu hỏi đủ rộng để đọc (bảng cuộn ngang khi khung hẹp, không ép còn vài chữ một dòng)',
+    (await waitFor(`(() => { const td = document.querySelector('.x2m-specmap-qa tbody tr td:last-child'); return !!td && td.getBoundingClientRect().width >= 200 })()`, 3000)) >= 0,
+    await ev(`document.querySelector('.x2m-specmap-qa tbody tr td:last-child')?.getBoundingClientRect().width ?? null`))
   await ev(`[...document.querySelectorAll('.x2m-specmap-tab')].find(b => b.textContent === 'CRUD図')?.click(), 1`)
   const crudCell = (label) => `document.querySelector('.x2m-crud-cell[aria-label=${JSON.stringify(label)}]')`
   check('CRUD図: ma trận có SCR011 × TBL_CUSTOMER = RUD, SCR011 × TBL_ORDER = C, SCR010 × TBL_CUSTOMER = R, header sticky',
@@ -549,6 +558,10 @@ try {
   await ev(`(${providerBtn('Claude')})?.click(), 1`)
   check('AI: chọn Claude -> ô key gợi ý sk-ant, nút đầu panel ghi Claude',
     (await waitFor(`(${providerBtn('Claude')})?.getAttribute('aria-checked') === 'true' && document.querySelector('.x2m-ai-keybox input[type=password]')?.placeholder.includes('sk-ant') && document.body.innerText.includes('Claude')`, 3000)) >= 0)
+  await ev(`(() => { const ta = document.querySelector('.x2m-side textarea'); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(ta, 'e2e?'); ta.dispatchEvent(new Event('input', { bubbles: true })); return 1 })()`)
+  await waitFor(`[...document.querySelectorAll('.x2m-side button')].some(b => b.textContent.trim() === 'Gửi' && !b.disabled)`, 2000)
+  await ev(`[...document.querySelectorAll('.x2m-side button')].find(b => b.textContent.trim() === 'Gửi')?.click(), 1`)
+  check('AI: hỏi khi chưa có key -> con trỏ vào ô nhập key', (await waitFor(`document.activeElement === document.querySelector('.x2m-ai-keybox-row input')`, 2000)) >= 0, await ev(`document.activeElement?.className`))
   if (process.env.E2E_SHOT) writeFileSync(process.env.E2E_SHOT, Buffer.from((await send('Page.captureScreenshot')).result.data, 'base64'))
   const cfg = await ev(`window.api.aiSetConfig({ apiKey: 'sk-ant-e2e-test-key-123456' })`)
   check('AI: lưu key Claude không đụng key Gemini/OpenAI', cfg?.provider === 'claude' && cfg.keys.claude === 'sk-a••••3456' && cfg.keys.gemini === '' && cfg.keys.openai === '', cfg)
@@ -558,6 +571,21 @@ try {
   await ev(`(${modeBtn('Excel → Markdown')})?.click(), 1`)
   await waitFor(`!!document.querySelector('.x2m-footer')`, 2000)
 
+  // Chọn hết / Bỏ chọn hết với nhiều file: lựa chọn của MỌI file phải được nhớ (không chỉ file cuối)
+  {
+    const fx2 = [join(root, 'test', 'fixtures', 'ui-drawings.xlsx'), join(root, 'test', 'fixtures', 'excel-authored.xlsx')]
+    for (const type of ['dragEnter', 'dragOver', 'drop']) await send('Input.dispatchDragEvent', { type, x: 640, y: 400, data: { items: [], files: fx2, dragOperationsMask: 1 } })
+    await waitFor(`document.body.innerText.includes('ui-drawings.xlsx') && document.body.innerText.includes('excel-authored.xlsx') && document.querySelectorAll('.x2m-sheet').length > 0`, 8000)
+    const allBtn = (t) => `[...document.querySelectorAll('button')].find(b => b.textContent.trim() === ${JSON.stringify(t)})`
+    if (await ev(`!!(${allBtn('Chọn hết')})`)) { await ev(`(${allBtn('Chọn hết')}).click(), 1`); await waitFor(`!!(${allBtn('Bỏ chọn hết')})`, 2000) }
+    await ev(`(${allBtn('Bỏ chọn hết')})?.click(), 1`)
+    // Chờ store ghi xong thay vì ngủ cố định (máy bận thì 500 ms không đủ)
+    await waitFor(`window.api.storeGet('checkedSheets').then(s => ${JSON.stringify(['ui-drawings.xlsx','excel-authored.xlsx'])}.every(n => Object.keys(s ?? {}).some(k => k.endsWith(n) && s[k].length === 0)))`, 5000)
+    const saved = await ev(`window.api.storeGet('checkedSheets')`)
+    check('Bỏ chọn hết (nhiều file): store nhớ lựa chọn rỗng cho cả hai file mới thêm', fx2.every((p) => Array.isArray(saved?.[p]) && saved[p].length === 0), saved)
+  }
+  check('Tùy chọn: nút Tạo x2m.json có viền, nằm sau các preset',
+    await ev(`(() => { const b = document.querySelector('.x2m-project-config button'), p = document.querySelector('.x2m-preset-btn'); return !!b && !!p && parseFloat(getComputedStyle(b).borderTopWidth) > 0 && getComputedStyle(b).borderTopColor !== 'rgba(0, 0, 0, 0)' && !!(p.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) })()`))
   // x2m.json cạnh thư mục xuất (gốc repo giả bằng .git): tùy chọn trong file bị khóa, có khung báo cấu hình dự án.
   // Reload xóa window.__csp nên giữ lại vi phạm đã thu trước đó.
   const cspBeforeCfg = await ev('window.__csp.slice()')

@@ -5,6 +5,33 @@
 > output mặc định hoặc breaking change IPC. Mỗi release cập nhật file này.
 
 ## Chưa phát hành
+- **Dễ dùng hơn**: mở thư mục ở chế độ Đọc Markdown (và lúc khởi động, khi file xem lần trước không còn) thì mở luôn `README.md` / `index.md` gần gốc nhất, không có thì file đầu tiên; thả file `.md` kèm thư mục thì vẫn giữ file vừa thả. Thanh công cụ xem trước ở khung hẹp xếp thành hai hàng gọn (hàng nút, rồi tên file + số dòng / bảng / token đầy đủ) thay vì cắt tên và rơi lẻ vài nút. Thẻ **Tạo x2m.json** chuyển xuống cuối cột Tùy chọn và là nút có viền rõ. Màn hình trống của So sánh ghi đủ Excel, Word, Markdown.
+- Trợ lý AI: hỏi khi chưa có API Key thì con trỏ nhảy thẳng vào ô nhập key.
+- Sửa: Trợ lý AI báo "yêu cầu không hợp lệ" ở mọi câu hỏi sau khoảng 26 lượt hỏi đáp trong một cuộc trò chuyện (giờ chỉ gửi 12 message gần nhất, đúng mức main dùng).
+- Sửa: **Chọn hết / Bỏ chọn hết** với nhiều file chỉ nhớ lựa chọn của file cuối, nên đổi tùy chọn "bỏ qua sheet DEL_" hoặc mở lại app thì các file kia bị tick lại.
+- Sửa: file Excel đọc lỗi sau khi đổi tùy chọn không hiện lỗi và nút Thử lại; file từng lỗi được nạp lại thành công vẫn giữ dòng lỗi đỏ.
+- Sửa: bấm Convert hai lần liên tiếp (lúc còn chờ chọn thư mục) làm mất thanh tiến độ và nút Hủy khi lần đầu vẫn đang chạy; mở file bằng Open with lúc app đang khởi động bị phiên trước đè mất.
+- Trợ lý AI: cuộc trò chuyện được giữ khi sang chế độ khác rồi quay lại Đọc Markdown (trong phiên; đóng app là mất).
+- Sửa: xóa hết file rồi Hoàn tác lúc file còn đang nạp làm file kẹt ở trạng thái đang đọc.
+- **Sửa lõi Excel → Markdown** (chỉ đổi kết quả ở các ca trước đây ra sai; golden giữ nguyên):
+  - Ô ngày dùng định dạng ngày mặc định của Excel ra `2026/10/14` thay vì kiểu Mỹ `10/14/26`.
+  - Bảng 方眼紙 (ô tiêu đề gộp ngang): dòng dữ liệu đầu không còn bị nuốt vào tiêu đề thành `No / 1`.
+  - Dòng dữ liệu có ô đầu là `No` / `#` / `項番` (vd cột Yes / No) không còn cắt bảng làm đôi.
+  - Tiêu đề mục kết thúc bằng ` #` (vd `■言語 C #`) không còn mất dấu `#` khi hiển thị.
+  - Tùy chọn vùng ô cắt ngang một ô gộp dọc (ô gốc ở trên vùng) không còn làm mất giá trị của ô gộp.
+  - Nhãn 版数 / 作成者 nằm ngay trên dòng banner 基本設計 không còn bị bỏ mất.
+  - Ô có `\` đứng trước chỗ xuống dòng không còn hiện chữ `<br>` nguyên văn.
+- **Sửa lớp vẽ** (shape / mũi tên / biểu đồ):
+  - Sơ đồ gom nhóm (group) có nhiều mũi tên chỉ ra mũi tên cuối: giờ ra đủ mọi `〔矢印〕`.
+  - Text box là đầu mút của mũi tên không còn bị lấy làm nhãn mũi tên rồi biến mất khỏi danh sách `〔図形〕`.
+  - Nội dung dự phòng cho Excel cũ (`mc:Fallback`) không còn sinh shape lặp hai lần hay dòng "biểu đồ này không dùng được".
+  - Các đoạn gạch ngang (見え消し) liền nhau trong một ô gộp thành một `~~…~~` thay vì `~~a~~~~b~~` hiện lẫn dấu ngã.
+  - Xuống dòng mềm (Shift+Enter) trong shape được giữ; mũi tên nối hai shape trùng chữ không còn bị bỏ; giá trị biểu đồ định dạng `%` in `25%` thay vì `0.25`; danh sách thả xuống có nháy kép lồng (`""`) ra đúng một dấu nháy.
+  - Biểu đồ: danh mục nhiều tầng ghép đủ tầng (`2023 Q1`), danh mục ngày in theo định dạng ngày thay vì số serial.
+- Sửa DDL / ALTER: giá trị mặc định là lời gọi hàm (`CURRENT_TIMESTAMP(6)`, `nextval('seq')`) không còn bị bọc nháy thành chuỗi; tên có `#` được bọc (trừ Oracle / SQL Server); MySQL `MODIFY COLUMN` / `ADD COLUMN` giữ `COMMENT`.
+- Sửa So với DB: kiểu có chữ sau ngoặc (`timestamp(6) without time zone`, `bigint(20) unsigned`) không còn báo lệch kiểu sai.
+- Sửa テスト観点表: chữ `Update` / `candidate` / `validate` trong 備考 không còn sinh dòng 形式チェック（日付）.
+- Sửa: tiêu đề cột Tùy chọn / Trợ lý AI bị chữ bên dưới hiện xuyên qua khi cuộn; bảng 質問票 ở cửa sổ hẹp ép cột câu hỏi còn vài chữ một dòng (giờ cuộn ngang).
 - **So sánh nhận file Word (.docx)**: đọc tiêu đề, danh sách, đoạn văn và bảng (chỉ văn bản, không ảnh) thành Markdown để so 新旧 như Excel. Đọc trong worker riêng, giới hạn 30 MB file / 60 MB document.xml.
 - **影響調査 lan sang mã nguồn**: nút **Quét mã nguồn** ở kết quả 影響調査, bạn chọn thư mục code, app liệt kê dòng nhắc tới bảng / cột / 画面ID (chỉ đọc; bỏ node_modules, .git, build…, không đi theo symlink; tối đa 5 000 file / 500 kết quả).
 - **Bản đồ thiết kế: So với DB**: chọn `schema.json` do `tbls out -t json` sinh ra, so với テーブル定義 (bảng / cột có ở một bên, kiểu và NULL lệch nhau); không cần driver DB. Kiểu tài liệu không phải SQL (vd 文字列) và tài liệu suy từ テーブル編集仕様 chỉ so tên, không so kiểu. Xuất báo cáo Markdown.

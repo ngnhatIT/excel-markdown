@@ -127,7 +127,8 @@ function readPos(xml: string | undefined): Pos | null {
 
 /** Chữ của một shape: các đoạn `<a:p>` nối bằng xuống dòng, bỏ đoạn rỗng. */
 function shapeText(sp: string): string {
-  const paras = elements(inner(sp, 'txBody') ?? '', 'p').map(runsText)
+  // `<a:br/>` = xuống dòng mềm (Shift+Enter) trong một đoạn
+  const paras = elements(inner(sp, 'txBody') ?? '', 'p').map((p) => p.split(/<(?:\w+:)?br\b[^>]*>/).map(runsText).join('\n'))
   return paras.map((s) => s.trim()).filter((s) => s !== '').join('\n')
 }
 
@@ -175,6 +176,43 @@ function chartPoints(xml: string | undefined): string[] {
   return Array.from(out, (v) => v ?? '')
 }
 
+/** Danh mục của một series. Nhiều tầng (`<c:lvl>`, tầng lá đứng trước): ghép "2023 Q1", tầng ngoài thưa thì lấy giá trị gần nhất phía trước.
+ * Danh mục số có định dạng ngày / giờ: in theo định dạng đó thay vì số serial. */
+function chartCategories(xml: string | undefined): string[] {
+  if (!xml) return []
+  const lvls = elements(xml, 'lvl')
+  if (lvls.length > 1) {
+    const cols = lvls.map(chartPoints)
+    const n = Math.max(...cols.map((c) => c.length))
+    return Array.from({ length: n }, (_, i) =>
+      cols
+        .map((c, k) => {
+          let j = i
+          while (k > 0 && j > 0 && !c[j]) j--
+          return c[j] ?? ''
+        })
+        .reverse()
+        .filter(Boolean)
+        .join(' ')
+    )
+  }
+  return formatPoints(xml, /[ymdh]/i)
+}
+
+/** Các điểm của cache số, in theo `formatCode` của cache khi mã khớp `when` (ngày / giờ cho danh mục, % cho giá trị); còn lại giữ số Excel đã lưu. */
+function formatPoints(xml: string | undefined, when: RegExp): string[] {
+  const pts = chartPoints(xml)
+  const code = decodeXml(inner(xml ?? '', 'formatCode') ?? '')
+  if (!when.test(code) || code === 'General') return pts
+  return pts.map((v) => {
+    try {
+      return v !== '' && Number.isFinite(Number(v)) ? XLSX.SSF.format(code, Number(v)) : v
+    } catch {
+      return v
+    }
+  })
+}
+
 /** Chữ của tiêu đề (rich text `<a:t>` hoặc cache của tham chiếu ô). */
 function chartTitle(xml: string | undefined): string | undefined {
   if (!xml) return undefined
@@ -194,10 +232,10 @@ export function parseChart(xml: string): ChartData | null {
     if (type === '棒グラフ') type = /<(?:\w+:)?barDir\s+val="bar"/.test(g) ? '横棒グラフ' : '縦棒グラフ'
     if (!types.includes(type)) types.push(type)
     for (const x of elements(g, 'ser')) {
-      const cat = chartPoints(inner(x, 'cat') ?? inner(x, 'xVal'))
+      const cat = chartCategories(inner(x, 'cat') ?? inner(x, 'xVal'))
       if (cat.length > categories.length) categories = cat
       const name = chartTitle(inner(x, 'tx')) ?? '系列' + (series.length + 1)
-      series.push({ name, values: chartPoints(inner(x, 'val') ?? inner(x, 'yVal')) })
+      series.push({ name, values: formatPoints(inner(x, 'val') ?? inner(x, 'yVal'), /%/) })
     }
   }
   if (series.length === 0) return null
@@ -221,8 +259,20 @@ export function sheetDrawings(wb: XLSX.WorkBook, sheetName: string): SheetDrawin
   const items: DrawingItem[] = []
   const media: Record<string, Uint8Array> = {}
   for (const dPath of drawingPaths) {
-    const xml = readText(files, dPath)
-    if (!xml) continue
+    const raw = readText(files, dPath)
+    if (!raw) continue
+    // mc:Fallback là bản thay thế cho Excel cũ (cùng shape lặp lại, hoặc dòng "biểu đồ này không dùng được"): bỏ, chỉ đọc mc:Choice
+    let xml = ''
+    for (let at = 0; ; ) {
+      const s = raw.indexOf('<mc:Fallback', at)
+      const e = s < 0 ? -1 : raw.indexOf('</mc:Fallback>', s)
+      if (e < 0) {
+        xml += raw.slice(at)
+        break
+      }
+      xml += raw.slice(at, s)
+      at = e + '</mc:Fallback>'.length
+    }
     const rels = readRels(files, dPath)
     const textById = new Map<string, string>()
     const boxes: { rect: Rect; text: string; txBox: boolean; item: DrawingItem }[] = []
@@ -296,13 +346,16 @@ export function sheetDrawings(wb: XLSX.WorkBook, sheetName: string): SheetDrawin
       const sy = flipV ? ar.rect.r2 : ar.rect.r1
       const ex = flipH ? ar.rect.c1 : ar.rect.c2
       const ey = flipV ? ar.rect.r1 : ar.rect.r2
+      const gluedId = (tag: string): string | undefined => attr(new RegExp(`<${NS}${tag}\\b${TAG}>`).exec(ar.xml)?.[0] ?? '', 'id')
       const glued = (tag: string): string | undefined => {
-        const id = attr(new RegExp(`<${NS}${tag}\\b${TAG}>`).exec(ar.xml)?.[0] ?? '', 'id')
+        const id = gluedId(tag)
         return id ? textById.get(id) : undefined
       }
+      // Dính vào hai shape khác nhau (id khác) thì là mũi tên thật kể cả khi hai shape trùng chữ
+      const twoShapes = !!gluedId('stCxn') && !!gluedId('endCxn') && gluedId('stCxn') !== gluedId('endCxn')
       let a = glued('stCxn') ?? nearest(sx, sy)
       let b = glued('endCxn') ?? nearest(ex, ey)
-      if (!a || !b || a === b) continue // đường trang trí, không nối hai shape
+      if (!a || !b || (a === b && !twoShapes)) continue // đường trang trí, không nối hai shape
       // Mũi tên chỉ có đầu ở điểm bắt đầu (headEnd) -> đảo chiều
       if (end('headEnd') && !end('tailEnd')) [a, b] = [b, a]
       // Text box gần thân mũi tên nhất (đè lên hoặc cách ≤ 1 ô) = nhãn của nó (vd 「はい」「行ダブルクリック」)
@@ -310,13 +363,17 @@ export function sheetDrawings(wb: XLSX.WorkBook, sheetName: string): SheetDrawin
       const gap = (x: Rect): number =>
         Math.max(0, x.c1 - r.c2, r.c1 - x.c2) + Math.max(0, x.r1 - r.r2, r.r1 - x.r2)
       const label = boxes
-        .filter((x) => x.txBox && gap(x.rect) <= 1)
+        // Text box là chính đầu mút của mũi tên thì không phải nhãn
+        .filter((x) => x.txBox && gap(x.rect) <= 1 && x.text !== a && x.text !== b)
         .sort((x, y) => gap(x.rect) - gap(y.rect))[0]
       if (label) {
         label.item.texts = label.item.texts.filter((t) => t !== label.text)
         label.txBox = false
       }
-      ar.item.arrow = { from: oneLine(a), to: oneLine(b), both: end('headEnd') && end('tailEnd'), label: label && oneLine(label.text) }
+      const arrow = { from: oneLine(a), to: oneLine(b), both: end('headEnd') && end('tailEnd'), label: label && oneLine(label.text) }
+      // Một anchor (nhóm shape) có nhiều mũi tên: mỗi mũi tên một mục, không ghi đè mũi tên trước
+      if (ar.item.arrow) items.push({ ...ar.item, texts: [], images: [], charts: [], arrow })
+      else ar.item.arrow = arrow
     }
   }
   return {
